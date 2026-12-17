@@ -1,5 +1,6 @@
 #import "../common/colors.typ": colors
 #import "../common/logos.typ": logo-row
+#import "../common/utils.typ": french-spacing
 #import "@preview/linguify:0.5.0": linguify, set-database
 
 #let minutes-agenda(agenda: (:), actors: (), goals: (), logos: (), body) = {
@@ -12,6 +13,7 @@
     logo-row(logos)
   }) if logos.len() > 0
   show link: set text(fill: blue.darken(60%))
+  show: french-spacing
   set page(numbering: "1/1")
   set list(indent: 5pt, spacing: 0.8em, body-indent: 0.4em, marker: (
     [•],

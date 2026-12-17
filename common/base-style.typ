@@ -7,6 +7,7 @@
 // styles/hezel.typ. minutes-meeting/minutes-agenda still use that look,
 // but inline, not through this file.)
 
+#import "utils.typ": french-spacing
 #import "@preview/linguify:0.5.0": set-database
 
 #let apply-doc-base(lang: "en", body) = {
@@ -25,6 +26,7 @@
   )
   set par(first-line-indent: 2.5em, justify: true, leading: 1em)
   show link: underline
+  show: french-spacing
   set-database(toml("lang.toml"))
   body
 }
