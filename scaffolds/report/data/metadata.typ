@@ -1,4 +1,4 @@
-#import "@local/hezel-templates:0.1.0": gender
+#import "@local/hezel-templates:0.1.0": gender, tr
 
 // Personal details come from profile.toml, at the root of the document.
 #let profile = toml("../profile.toml")
@@ -16,7 +16,9 @@
 
 #let metadata = (
   lang: profile.lang,
-  type: "Report",
+  // Shown under the title, e.g. [Master thesis (M.Sc.)], [Bachelor thesis
+  // (B.Sc.)], [Technical report]. `none` to leave it out.
+  type: tr(en: [Technical report], fr: [Rapport technique]),
   scope: "Scope",
   name: "Project's name",
   git_url: "https://gitlab-url.com",

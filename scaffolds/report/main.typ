@@ -15,6 +15,19 @@
   logos: logos,
 )
 
+// Structure of a technical report (Academic Writing and Presentation course).
+// Each file of section/ recalls what its chapter should contain. Throughout:
+// - facts, not opinions: no superlatives, emotional adjectives or judgement of
+//   your own work; active voice, "we" rather than "I";
+// - short paragraphs, sentences of 25 to 35 words, digits 0 to 9 in letters;
+// - italics for foreign words and Latin abbreviations (_et al._, _e.g._);
+// - every figure and table referenced at least once in the text, vectorized
+//   (SVG), with a caption of 15 to 25 words that can be read on its own;
+// - every borrowed idea cited (IEEE style, the default); text produced with an
+//   AI tool marked as such, e.g. "..." [edited ChatGPT output].
+// Suggested writing order: methodology, results, discussion, introduction,
+// conclusion, then abstract, title and keywords.
+
 // ---------- Front matter (unnumbered, not in the outline) ----------
 
 // ---------- Revision History
@@ -27,6 +40,18 @@
 #pagebreak()
 #chapter-header(linguify("summary")) <abstract>
 #include "section/summary.typ"
+
+// ---------- Acknowledgements (professional contributors)
+
+#pagebreak()
+#chapter-header(linguify("acknowledgements")) <acknowledgements>
+#include "section/acknowledgements.typ"
+
+// ---------- Thanks (personal, optional: remove if unused)
+
+#pagebreak()
+#chapter-header(linguify("thanks")) <thanks>
+#include "section/thanks.typ"
 
 // ---------- Acronyms
 
@@ -95,24 +120,18 @@
 = #linguify("conclusion_perspectives") <conclusion>
 #include "section/conclusion.typ"
 
-// ---------- Back matter ----------
-
-// ---------- Acknowledgements
-
-#pagebreak()
-= #linguify("acknowledgements") <acknowledgements>
-#include "section/acknowledgements.typ"
+// ---------- Back matter (unnumbered, in the outline) ----------
 
 // ---------- References
 
 #pagebreak()
-= #linguify("table_references") <table_references>
+#heading(numbering: none, linguify("table_references")) <table_references>
 #include "table/table_references.typ"
 
-// ---------- Appendices (optional — remove this section entirely if unused)
+// ---------- Appendices (optional: remove this section if unused)
 
 #pagebreak()
-= #linguify("annexes") <annexes>
+#heading(numbering: none, linguify("annexes")) <annexes>
 
 #show: appendix
 

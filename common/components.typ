@@ -57,9 +57,10 @@
   )
 }
 
-// Appendices, written as level-2 headings under the "Appendices" chapter and
-// numbered A., B.... (A.1. for level 3) instead of following the chapter.
+// Appendices, written as level-2 headings under the unnumbered "Appendices"
+// heading and numbered A., B.... (A.1. for level 3), whatever came before.
 #let appendix(body) = {
+  counter(heading).update(0)
   set heading(
     supplement: linguify("appendice"),
     numbering: (..n) => {

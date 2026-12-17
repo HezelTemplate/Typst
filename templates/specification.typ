@@ -43,7 +43,7 @@
   set page(numbering: "1/1")
   set list(indent: 2em, tight: true)
   set par(first-line-indent: 2.5em, justify: true, leading: 1em)
-  set heading(level: auto, depth: 3, numbering: "1.1.", outlined: true)
+  set heading(numbering: "1.1.")
   show heading: doc-heading
 
   body

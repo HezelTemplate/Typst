@@ -23,6 +23,7 @@
     title-cover(
       logos: logos,
       title: metadata.name,
+      subtitle: metadata.at("type", default: none),
       authors: authors,
       entities: metadata.entities,
       course: metadata.course,

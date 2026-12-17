@@ -36,6 +36,7 @@
     title-cover(
       logos: logos,
       title: metadata.name,
+      subtitle: metadata.at("type", default: none),
       authors: authors,
       supervisors: supervisors,
       mandants: mandants,
@@ -47,7 +48,7 @@
   }
 
   set page(numbering: "1/1")
-  set heading(level: auto, depth: 3, numbering: "1.1.", outlined: true)
+  set heading(numbering: "1.1.")
   show heading: doc-heading
 
   body
