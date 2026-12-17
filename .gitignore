@@ -23,5 +23,5 @@ Thumbs.db
 !/profile.example.toml
 
 # Personal logos referenced by profile.toml
-/logo_heia.svg
-/logo_hes-so.png
+/logos/*
+!/logos/.gitkeep

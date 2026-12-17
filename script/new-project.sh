@@ -75,22 +75,29 @@ sed -i.bak "s/^#let created = .*/#let created = datetime($TODAY)/" \
 rm "$DOC/data/metadata.typ.bak"
 
 # Copy the logos. Typst reads the list, which also validates the profile;
-# the pretty-printed JSON array has one path per line.
-echo '#metadata(toml("profile.toml").logos) <logos>' >"$DOC/logos.typ"
+# the pretty-printed JSON array has one path per line, logos_dir first.
+cat >"$DOC/logos.typ" <<'EOF'
+#let profile = toml("profile.toml")
+#metadata((profile.at("logos_dir", default: "logos"), ..profile.logos)) <logos>
+EOF
 LOGOS="$(typst query "$DOC/logos.typ" "<logos>" --field value --one --pretty 2>"$WORK_DIR/log")" || {
   cat "$WORK_DIR/log" >&2
   fail "could not read the logos of $PROFILE"
 }
 rm "$DOC/logos.typ"
 mkdir -p "$DOC/assets/logos"
-while IFS= read -r logo; do
-  [ -z "$logo" ] && continue
-  [[ "$logo" == /* ]] || logo="$PROFILE_DIR/$logo"
-  [ -f "$logo" ] || fail "logo not found: $logo"
-  target="$DOC/assets/logos/$(basename "$logo")"
-  [ -e "$target" ] && fail "two logos have the same file name: $(basename "$logo")"
-  cp "$logo" "$target"
-done < <(sed -nE 's/^ *"(.*)",?$/\1/p' <<<"$LOGOS")
+{
+  IFS= read -r logos_dir
+  logos_dir="${logos_dir/#\~\//$HOME/}"
+  [[ "$logos_dir" == /* ]] || logos_dir="$PROFILE_DIR/$logos_dir"
+  while IFS= read -r logo; do
+    [[ "$logo" == /* ]] || logo="$logos_dir/$logo"
+    [ -f "$logo" ] || fail "logo not found: $logo"
+    target="$DOC/assets/logos/$(basename "$logo")"
+    [ -e "$target" ] && fail "two logos have the same file name: $(basename "$logo")"
+    cp "$logo" "$target"
+  done
+} < <(sed -nE 's/^ *"(.*)",?$/\1/p' <<<"$LOGOS")
 
 echo "Compiling..."
 typst compile "$DOC/main.typ"

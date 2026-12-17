@@ -73,6 +73,10 @@
           linebreak()
           e.section
         }
+        if e.specialization != "" {
+          linebreak()
+          e.specialization
+        }
       }),
     )
   }

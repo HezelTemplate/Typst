@@ -7,10 +7,12 @@
 lang = "en"
 
 # Up to 5 logos, rendered left to right with an equal share of the width.
-# Paths are absolute or relative to this file, e.g.
-#   logos = ["logo_school.svg", "/path/to/logo_partner.png"]
-# The script copies them to `assets/logos/`. In an existing document, add the
-# file there and its name here.
+# SVG is best, otherwise a high-resolution PNG (EPS is not supported by Typst).
+#   logos = ["school.svg", "partner.png"]
+# Files are looked up in `logos_dir` (absolute, ~/... or relative to this file)
+# and copied to `assets/logos/` in the document. To add one to an existing
+# document, put it there and add its name here: `logos_dir` is then unused.
+logos_dir = "logos"
 logos = []
 
 [author]
@@ -21,7 +23,8 @@ locality = "City"
 
 # Schools, employers... one `[[entities]]` block each. Repeat the block for a
 # document shared by several of them: the cover page shows them side by side.
-# `section` is the programme or faculty, "" to leave it out.
+# `section` is the programme or faculty, `specialization` the orientation within
+# it; "" leaves either out.
 [[entities]]
 name = "Your Institution"
 acronym = "Acronym"

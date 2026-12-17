@@ -23,6 +23,9 @@
    logos used by every new document. Without a `profile.toml`, documents get
    the example values.
 
+   Put your logo files in `logos/` (ignored by Git, see `logos_dir`), preferably
+   as SVG, otherwise as high-resolution PNG.
+
    A profile can list several institutions (`[[entities]]`) and up to 5 logos,
    for documents they share. If each document concerns only one of them, keep
    one profile per institution and choose it at creation:

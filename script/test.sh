@@ -56,13 +56,14 @@ has_images() {
 
 # ---------- Profiles
 
+mkdir "$TMP/logos"
 for n in 1 2; do
-  echo "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"${n}0\"><rect width=\"200\" height=\"${n}0\"/></svg>" >"$TMP/logo $n.svg"
+  echo "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"${n}0\"><rect width=\"200\" height=\"${n}0\"/></svg>" >"$TMP/logos/logo $n.svg"
 done
 profile() { sed "$2" "$EXAMPLE" >"$TMP/$1.toml"; }
 profile logos0 ''
 profile logos1 's|^logos = .*|logos = ["logo 1.svg"]|; s|^lang = .*|lang = "fr"|'
-profile logos2 "s|^logos = .*|logos = [\"logo 1.svg\", \"$TMP/logo 2.svg\"]|"
+profile logos2 "s|^logos = .*|logos = [\"logo 1.svg\", \"$TMP/logos/logo 2.svg\"]|; s|^logos_dir = .*|logos_dir = \"$TMP/logos\"|"
 profile special "s|^name = .*|name = 'A \"B\" \\\\ C \& D / \$x # [y] %%'|"
 profile entities ''
 cat >>"$TMP/entities.toml" <<'EOF'
