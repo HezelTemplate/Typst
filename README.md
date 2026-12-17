@@ -75,6 +75,25 @@ imports are relative, so it can also live inside a larger repository.
 | `minutesAgenda` | `./script/new-project.sh minutesAgenda <dest>` | Meeting agenda |
 | `specification` | `./script/new-project.sh specification <dest>` | Project specification |
 
+### Examples
+
+New documents as generated, before any editing. Click for the full PDF.
+
+| [report] | [practicalWork] | [specification] | [minutesMeeting] | [minutesAgenda] |
+|---|---|---|---|---|
+| ![report][img1] | ![practicalWork][img2] | ![specification][img3] | ![minutesMeeting][img4] | ![minutesAgenda][img5] |
+
+[report]: examples/report.pdf
+[img1]: examples/report.png
+[practicalWork]: examples/practicalWork.pdf
+[img2]: examples/practicalWork.png
+[specification]: examples/specification.pdf
+[img3]: examples/specification.png
+[minutesMeeting]: examples/minutesMeeting.pdf
+[img4]: examples/minutesMeeting.png
+[minutesAgenda]: examples/minutesAgenda.pdf
+[img5]: examples/minutesAgenda.png
+
 ## Package API
 
 In a document created with `new-project.sh`, import from the bundled copy:
@@ -115,6 +134,8 @@ of each document type.
 - `./script/test.sh` compiles every scaffold, then generates documents with
   `new-project.sh` using various profiles. It works in a temporary directory
   and leaves the installed package alone.
+- `./script/examples.sh` regenerates [examples/](examples/). Run it after
+  changing how documents look.
 - `./script/bump-version.sh <new-version>` updates the version everywhere in
   this repo, then installs the package and runs the tests.
 
