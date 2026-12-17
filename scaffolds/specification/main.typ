@@ -1,6 +1,6 @@
-#import "@local/hezel-templates:0.1.0": linguify, specification
+#import "@local/hezel-templates:0.1.0": linguify, specification, versions-table
 #import "./data/metadata.typ": (
-  authors, entity, experts, logos, mandants, project, report, supervisors,
+  authors, entities, experts, logos, mandants, project, report, supervisors,
   versions,
 )
 
@@ -8,44 +8,44 @@
   report: report,
   lang: report.lang,
   project: project,
-  entity: entity,
+  entities: entities,
   authors: authors,
   supervisors: supervisors,
   mandants: mandants,
   experts: experts,
   versions: versions,
-  logos: logos.map(f => image("assets/" + f, width: 100%)),
+  logos: logos,
 )
 
-// ---------- Table des versions
+// ---------- Revision History
 
 = #linguify("table_versions") <table_versions>
-#include "section/table_versions.typ"
+#versions-table(versions, colored: true)
 
-// ---------- Table des matières
+// ---------- Table of Contents
 
 #pagebreak()
 #include "section/table_contents.typ"
 
-// ---------- Glossaire
+// ---------- Glossary
 
 #pagebreak()
 = #linguify("glossary") <glossary>
 #include "bibliography/glossary.typ"
 
-// ---------- Contexte
+// ---------- Context
 
 #pagebreak()
 = #linguify("context") <context>
 #include "section/context.typ"
 
-// ---------- Objectifs
+// ---------- Goals
 
 #pagebreak()
 = #linguify("goals") <goals>
 #include "section/goals.typ"
 
-// ---------- Activités
+// ---------- Activities
 
 #pagebreak()
 = #linguify("activities") <activities>
@@ -56,14 +56,14 @@
 #pagebreak()
 #include "section/planning.typ"
 
-// ---------- Table des références
+// ---------- References
 
 #pagebreak()
 = #linguify("table_references") <table_references>
 #include "section/table_references.typ"
 
-// ---------- Table des illustrations
+// ---------- Table of Figures
 
 #pagebreak()
-= #linguify("table_illustrations") <table_illustations>
+= #linguify("table_illustrations") <table_illustrations>
 #include "section/table_illustrations.typ"

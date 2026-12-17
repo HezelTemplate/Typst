@@ -39,8 +39,7 @@
       authors: authors,
       supervisors: supervisors,
       mandants: mandants,
-      submitted-to: metadata.entity,
-      faculty: metadata.section,
+      entities: metadata.entities,
       date: metadata.date_creation.display(),
     )
     pagebreak()

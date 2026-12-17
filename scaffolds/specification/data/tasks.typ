@@ -1,19 +1,6 @@
-// -------------------------------------------------------------------
-// Copyright © 2024 Dimitri Julmy
-// License GPL-2.0-or-later
-// -------------------------------------------------------------------
-// Author : Dimitri Julmy <dimitri.julmy@hes-so.ch>
-// Date   : 04 October 2024
-// -------------------------------------------------------------------
-// Tasks data of the specifications (HEIA)
-// -------------------------------------------------------------------
-
 // ---------- Imports
 
-// Third-party
-#import "@preview/glossarium:0.4.1": gls
-
-// Values
+#import "@local/hezel-templates:0.1.0": tr
 #import "./metadata.typ": project
 
 // ---------- Tasks
@@ -24,7 +11,7 @@
 
 #let tasks = (
   (
-    name: [Tâche 1],
+    name: tr(en: [Task 1], fr: [Tâche 1]),
     desc: [#lorem(50)],
     date_start: datetime(year: 2024, month: 09, day: 16),
     date_end: datetime(year: 2024, month: 09, day: 16),
@@ -34,7 +21,7 @@
     related_group: 1,
   ),
   (
-    name: [Tâche 2],
+    name: tr(en: [Task 2], fr: [Tâche 2]),
     desc: [#lorem(50)],
     date_start: datetime(year: 2024, month: 09, day: 16),
     date_end: datetime(year: 2024, month: 09, day: 18),

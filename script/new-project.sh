@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
-TEMPLATES=(report practicalWork minutesMeeting minutesAgenda specification)
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMPLATE="${1:-}"
 DEST="${2:-}"
 
@@ -9,194 +9,95 @@ usage() {
   echo "Usage: $0 <template> <destination>"
   echo ""
   echo "Available templates:"
-  for t in "${TEMPLATES[@]}"; do echo "  $t"; done
+  for dir in "$REPO_DIR"/scaffolds/*/; do echo "  $(basename "$dir")"; done
+  echo ""
+  echo "Personal details are read from profile.toml at the root of this repo"
+  echo "(set PROFILE to use another file)."
+  exit 1
+}
+
+fail() {
+  echo "Error: $*" >&2
   exit 1
 }
 
 [[ -z "$TEMPLATE" || -z "$DEST" ]] && usage
-
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SRC="$REPO_DIR/scaffolds/$TEMPLATE"
-
-if [ ! -d "$SRC" ]; then
+if [[ "$TEMPLATE" == */* || ! -d "$REPO_DIR/scaffolds/$TEMPLATE" ]]; then
   echo "Unknown template: $TEMPLATE"
   usage
 fi
+[ -e "$DEST" ] && fail "destination already exists: $DEST"
 
-if [ -e "$DEST" ]; then
-  echo "Destination already exists: $DEST"
-  exit 1
+if [ -n "${PROFILE:-}" ]; then
+  [ -f "$PROFILE" ] || fail "profile not found: $PROFILE"
+elif [ -f "$REPO_DIR/profile.toml" ]; then
+  PROFILE="$REPO_DIR/profile.toml"
+else
+  PROFILE="$REPO_DIR/profile.example.toml"
+  echo "No profile.toml found, using the example values."
 fi
+PROFILE_DIR="$(cd "$(dirname "$PROFILE")" && pwd)"
 
-cp -rL "$SRC" "$DEST"
+# Everything is built next to the destination and moved there once it
+# compiles, so that a failure leaves nothing behind.
+mkdir -p "$(dirname "$DEST")"
+WORK_DIR="$(mktemp -d "$(dirname "$DEST")/.new-project.XXXXXX")"
+trap 'rm -rf "$WORK_DIR"' EXIT
+DOC="$WORK_DIR/doc"
 
-# Remove compiled output from the copy
-find "$DEST" -name "*.pdf" -delete
+# -L: the scaffolds' profile.toml is a link to the example.
+cp -RL "$REPO_DIR/scaffolds/$TEMPLATE" "$DOC"
+find "$DOC" -name "*.pdf" -delete
+cp "$PROFILE" "$DOC/profile.toml"
 
-# Vendor the package source into the project so it is self-contained (no
-# dependency on `script/install.sh` having been run on this machine), then
-# point the scaffold's `@local/...` imports at that copy. The leading `/`
-# makes the path relative to the project root (the folder of main.typ), so
-# the same import string works from any subfolder (section/, table/...).
-#
-# Only what the scaffold actually uses is vendored: the names it imports
-# select the matching lines of lib.typ, then the files those lines point at
-# are copied along with everything they import or read in turn.
-VENDOR_DIR="lib/hezel-templates"
+# Bundle the package, so the document doesn't depend on an installed version.
+LIB="lib/hezel-templates"
+mkdir -p "$DOC/$LIB"
+cp -R "$REPO_DIR"/{typst.toml,lib.typ,LICENCE,common,templates} "$DOC/$LIB/"
 
-# Names the scaffold imports from the package (single-line imports only).
-mapfile -t NEEDED < <(
-  grep -rhoE '"@local/hezel-templates:[0-9.]+": *[^/]*' "$DEST" --include="*.typ" |
-    sed -E 's/^[^:]*:[0-9.]+": *//; s/[()]//g' | tr ',' '\n' | tr -d ' ' |
-    grep -v '^$' | sort -u
-)
-
-# Trimmed lib.typ: each `#import "<file>": a, b` line keeps only the needed
-# names, and is dropped when none are; its local target becomes a root.
-lib_lines=()
-QUEUE=()
-while IFS= read -r line; do
-  [[ "$line" =~ ^#import\ \"([^\"]+)\":\ *(.*)$ ]] || continue
-  target="${BASH_REMATCH[1]}"
-  kept=()
-  IFS=',' read -ra names <<<"${BASH_REMATCH[2]}"
-  for n in "${names[@]}"; do
-    n="${n// /}"
-    printf '%s\n' "${NEEDED[@]}" | grep -qxF "$n" && kept+=("$n")
+# Point the imports at the bundled copy, relative to each file: the document
+# then compiles whatever the Typst root is, e.g. inside a larger repository.
+while IFS= read -r file; do
+  up=""
+  dir="$(dirname "${file#"$DOC"/}")"
+  while [ "$dir" != . ]; do
+    up="../$up"
+    dir="$(dirname "$dir")"
   done
-  [ ${#kept[@]} -eq 0 ] && continue
-  lib_lines+=("#import \"$target\": $(
-    IFS=,
-    echo "${kept[*]}" | sed 's/,/, /g'
-  )")
-  [[ "$target" == @* ]] || QUEUE+=("$target")
-done <"$REPO_DIR/lib.typ"
+  sed -i.bak "s|\"@local/hezel-templates:[^\"]*\"|\"$up$LIB/lib.typ\"|" "$file"
+  rm "$file.bak"
+done < <(find "$DOC" -name "*.typ" -not -path "$DOC/lib/*")
 
-# Transitive closure over local imports and data files (paths relative to
-# the file that references them), copied with their repo layout preserved.
-declare -A SEEN=()
-while [ ${#QUEUE[@]} -gt 0 ]; do
-  rel="${QUEUE[0]}"
-  QUEUE=("${QUEUE[@]:1}")
-  [ -n "${SEEN[$rel]:-}" ] && continue
-  SEEN[$rel]=1
-  [ -f "$REPO_DIR/$rel" ] || continue
-  mkdir -p "$DEST/$VENDOR_DIR/$(dirname "$rel")"
-  cp "$REPO_DIR/$rel" "$DEST/$VENDOR_DIR/$rel"
-  [[ "$rel" == *.typ ]] || continue
-  while IFS= read -r dep; do
-    dep="$(realpath -m --relative-to="$REPO_DIR" "$REPO_DIR/$(dirname "$rel")/$dep")"
-    QUEUE+=("$dep")
-  done < <(grep -oE '(#import|toml\(|read\(|json\(|yaml\()[[:space:]]*"[^"@][^"]*"' \
-    "$REPO_DIR/$rel" | sed -E 's/^[^"]*"//; s/"$//')
-done
+# Freeze the creation date.
+TODAY="$(date '+year: %Y, month: %m, day: %d')"
+sed -i.bak "s/^#let created = .*/#let created = datetime($TODAY)/" \
+  "$DOC/data/metadata.typ"
+rm "$DOC/data/metadata.typ.bak"
 
-printf '%s\n' "${lib_lines[@]}" >"$DEST/$VENDOR_DIR/lib.typ"
-cp "$REPO_DIR/typst.toml" "$DEST/$VENDOR_DIR/"
-find "$DEST" -name "*.typ" -not -path "$DEST/$VENDOR_DIR/*" -exec \
-  sed -i "s|\"@local/hezel-templates:[0-9.]*\"|\"/$VENDOR_DIR/lib.typ\"|g" {} +
-
-# Data file (relative to $DEST) and logo asset dir per template — scaffolds
-# ship generic, with %%VAR%% placeholders for the personal bits. (Not the
-# shell-style ${VAR}: Typst's `[...]` content mode treats a leading `$` as
-# math mode, which would break scaffolds using content blocks.)
-case "$TEMPLATE" in
-report | practicalWork)
-  DATA_FILE="data/metadata.typ"
-  ASSET_DIR="asset/logos"
-  ;;
-minutesMeeting)
-  DATA_FILE="data/minute_data.typ"
-  ASSET_DIR="asset"
-  ;;
-minutesAgenda)
-  DATA_FILE="data/agenda_data.typ"
-  ASSET_DIR="asset"
-  ;;
-specification)
-  DATA_FILE="data/metadata.typ"
-  ASSET_DIR="assets"
-  ;;
-esac
-
-# Escapes a replacement value for sed's `s///` (backslash, ampersand and
-# the `/` delimiter itself).
-sed_escape() {
-  printf '%s' "$1" | sed -e 's/[\/&]/\\&/g'
+# Copy the logos. Typst reads the list, which also validates the profile;
+# the pretty-printed JSON array has one path per line.
+echo '#metadata(toml("profile.toml").logos) <logos>' >"$DOC/logos.typ"
+LOGOS="$(typst query "$DOC/logos.typ" "<logos>" --field value --one --pretty 2>"$WORK_DIR/log")" || {
+  cat "$WORK_DIR/log" >&2
+  fail "could not read the logos of $PROFILE"
 }
+rm "$DOC/logos.typ"
+mkdir -p "$DOC/assets/logos"
+while IFS= read -r logo; do
+  [ -z "$logo" ] && continue
+  [[ "$logo" == /* ]] || logo="$PROFILE_DIR/$logo"
+  [ -f "$logo" ] || fail "logo not found: $logo"
+  target="$DOC/assets/logos/$(basename "$logo")"
+  [ -e "$target" ] && fail "two logos have the same file name: $(basename "$logo")"
+  cp "$logo" "$target"
+done < <(sed -nE 's/^ *"(.*)",?$/\1/p' <<<"$LOGOS")
 
-apply_profile() {
-  local env_file="$REPO_DIR/.env"
-  if [ ! -f "$env_file" ]; then
-    echo "No .env found (see .env.example) — left %%...%% placeholders in $DATA_FILE."
-    return
-  fi
+echo "Compiling..."
+typst compile "$DOC/main.typ"
+mv "$DOC" "$DEST"
 
-  set -a
-  # shellcheck disable=SC1090
-  source "$env_file"
-  set +a
-
-  # Copy personal logos into the new project and build the Typst tuple.
-  local logos_tuple=""
-  if [ -n "${LOGO_PATHS:-}" ]; then
-    mkdir -p "$DEST/$ASSET_DIR"
-    for path in $LOGO_PATHS; do
-      # Relative paths in .env are relative to the repo root, not to
-      # wherever new-project.sh happens to be invoked from.
-      case "$path" in
-      /*) ;;
-      *) path="$REPO_DIR/$path" ;;
-      esac
-      if [ ! -f "$path" ]; then
-        echo "Logo not found, skipping: $path"
-        continue
-      fi
-      cp "$path" "$DEST/$ASSET_DIR/"
-      logos_tuple+="\"$(basename "$path")\", "
-    done
-    logos_tuple="${logos_tuple%, }"
-  fi
-
-  local sed_args=()
-  for name in AUTHOR_FIRSTNAME AUTHOR_LASTNAME AUTHOR_GENDER AUTHOR_LOCALITY \
-    ENTITY_NAME ENTITY_ACRONYM ENTITY_LOCALITY \
-    SECTION_NAME SECTION_ACRONYM PROFILE_NAME PROFILE_ACRONYM; do
-    sed_args+=(-e "s/%%${name}%%/$(sed_escape "${!name:-}")/g")
-  done
-  # `logos: ()` / `logos = ()` is bare Typst code (not a string), so it
-  # can't carry a %%TOKEN%% placeholder of its own — instead, when there
-  # are logos to add, target that literal empty tuple directly.
-  # Same for the document language: the scaffolds ship a valid default
-  # (`lang: "en"`) so they compile as-is, and DOC_LANG overrides it.
-  if [ -n "${DOC_LANG:-}" ]; then
-    case "$DOC_LANG" in
-    en | fr) sed_args+=(-e "s/^\([[:space:]]*\)lang: \"[a-z]*\",/\1lang: \"$DOC_LANG\",/") ;;
-    *) echo "Unsupported DOC_LANG '$DOC_LANG' (en | fr), keeping the scaffold's default." ;;
-    esac
-  fi
-  if [ -n "$logos_tuple" ]; then
-    local logos_escaped
-    logos_escaped="$(sed_escape "$logos_tuple")"
-    sed_args+=(-e "s/logos: (),/logos: (${logos_escaped}),/")
-    sed_args+=(-e "s/logos = ()/logos = (${logos_escaped})/")
-  fi
-
-  local tmp
-  tmp="$(mktemp)"
-  sed "${sed_args[@]}" "$DEST/$DATA_FILE" >"$tmp" && mv "$tmp" "$DEST/$DATA_FILE"
-  echo "Applied your profile from .env to $DATA_FILE"
-}
-
-apply_profile
-
-echo "Created new '$TEMPLATE' project at $DEST"
+echo "Created new '$TEMPLATE' document: $DEST/main.pdf"
 echo ""
 echo "Next steps:"
-echo "  1. Edit $DEST/$DATA_FILE"
-echo "  2. Add any remaining logos to $DEST/$ASSET_DIR/"
-echo "  3. Run: typst compile $DEST/main.typ"
-echo ""
-echo "Compiling..."
-typst compile "$DEST/main.typ"
-echo "Done: $DEST/main.pdf"
+echo "  1. Edit $DEST/data/metadata.typ (and profile.toml if needed)"
+echo "  2. Run: typst compile $DEST/main.typ"

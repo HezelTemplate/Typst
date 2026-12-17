@@ -1,21 +1,8 @@
-// -------------------------------------------------------------------
-// Copyright © 2025 Dimitri Julmy
-// License GPL-2.0-or-later
-// -------------------------------------------------------------------
-// Author : Dimitri Julmy <dim.julmy@gmail.com>
-// Date   : 20 May 2025
-// -------------------------------------------------------------------
-// Glossary chapter of the report
-// -------------------------------------------------------------------
-
 // ---------- Imports
 
-// Third-party
 #import "@preview/glossarium:0.5.6": (
   make-glossary, print-glossary, register-glossary,
 )
-
-// Values
 
 // ---------- Terms of the glossary
 

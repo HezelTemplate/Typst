@@ -1,20 +1,8 @@
-// -------------------------------------------------------------------
-// Copyright © 2025 Dimitri Julmy
-// License GPL-2.0-or-later
-// -------------------------------------------------------------------
-// Author : Dimitri Julmy <dim.julmy@gmail.com>
-// Date   : 20 May 2025
-// -------------------------------------------------------------------
-// Planning chapter of the report
-// -------------------------------------------------------------------
-
 // ---------- Imports
 
-// Third-party
 #import "@preview/timeliney:0.4.0"
 
-// Values
-#import "../data/styling.typ": colors
+#import "@local/hezel-templates:0.1.0": colors
 #import "../data/tasks_group.typ": tasksgroups
 #import "../data/milestones.typ": milestones
 #import "../data/tasks.typ": tasks

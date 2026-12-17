@@ -5,7 +5,7 @@
 #let specification(
   report: (:),
   project: (:),
-  entity: (:),
+  entities: (),
   authors: (),
   supervisors: (),
   mandants: (),
@@ -33,8 +33,7 @@
       authors: authors,
       supervisors: supervisors,
       mandants: mandants,
-      submitted-to: entity.name,
-      faculty: entity.sector,
+      entities: entities,
       date: report.date_creation.display(),
     )
     pagebreak()

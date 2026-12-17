@@ -1,6 +1,8 @@
-#import "@local/hezel-templates:0.1.0": chapter-header, linguify, report
+#import "@local/hezel-templates:0.1.0": (
+  appendix, chapter-header, linguify, report, versions-table,
+)
 #import "data/metadata.typ": (
-  authors, experts, mandants, metadata, supervisors, versions,
+  authors, experts, logos, mandants, metadata, supervisors, versions,
 )
 
 #show: report.with(
@@ -10,7 +12,7 @@
   experts: experts,
   mandants: mandants,
   versions: versions,
-  logos: metadata.logos.map(f => image("asset/logos/" + f, width: 100%)),
+  logos: logos,
 )
 
 // ---------- Front matter (unnumbered, not in the outline) ----------
@@ -18,7 +20,7 @@
 // ---------- Revision History
 
 #chapter-header(linguify("table_version")) <table_versions>
-#include "table/table_versions.typ"
+#versions-table(versions)
 
 // ---------- Abstract & Keywords
 
@@ -112,11 +114,6 @@
 #pagebreak()
 = #linguify("annexes") <annexes>
 
-#let appendix(body) = {
-  set heading(supplement: [#linguify("appendice")])
-  counter(heading).update(13)
-  body
-}
 #show: appendix
 
 #include "bibliography/annexes.typ"

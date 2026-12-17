@@ -3,6 +3,7 @@
 
 // Shared, sober, conventional title page used identically by `report` and
 // `specification` (not style-dependent — same look regardless of `style:`).
+// `entities` are (name, section, ...) dictionaries, see profile.toml.
 // `subtitle` is for a document-type label under the title (e.g.
 // "Cahier des charges" for specification); pass none to omit it.
 #let title-cover(
@@ -12,11 +13,12 @@
   authors: (),
   supervisors: (),
   mandants: (),
-  submitted-to: [],
-  faculty: [],
+  entities: (),
+  course: none,
   date: none,
 ) = {
   set align(center)
+  set par(justify: false)
   set text(fill: black)
   show link: underline
 
@@ -55,14 +57,26 @@
     }]
   }
 
-  v(2.5em)
-  text(size: 12pt)[#linguify("submitted_to")]
-  linebreak()
-  text(size: 12pt)[#submitted-to]
-  linebreak()
-  text(size: 12pt)[#linguify("faculty_of")]
-  linebreak()
-  text(size: 12pt)[#faculty]
+  set text(size: 12pt)
+  if entities.len() > 0 {
+    v(2.5em)
+    linguify("submitted_to")
+    // One column per entity, like the logos.
+    grid(
+      columns: (1fr,) * entities.len(),
+      column-gutter: 1cm,
+      ..entities.map(e => {
+        e.name
+        if e.section != "" {
+          linebreak()
+          linguify("faculty_of")
+          linebreak()
+          e.section
+        }
+      }),
+    )
+  }
+  if course != none { course }
 
   if date != none {
     v(2em)

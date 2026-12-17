@@ -1,40 +1,34 @@
 #import "@local/hezel-templates:0.1.0": gender
 
+// Personal details come from profile.toml, at the root of the document.
+#let profile = toml("../profile.toml")
+
+// Set to the day the document was created by `script/new-project.sh`.
+#let created = datetime(year: 2025, month: 1, day: 1)
+
+// The logos listed in profile.toml, read from assets/logos/.
+#let logos = profile.logos.map(f => image(
+  "../assets/logos/" + f.split("/").last(),
+  width: 100%,
+))
+
 // ---------- Metadata
 
 #let metadata = (
-  lang: "en",
-  // Up to 5 logos (school(s), partner company...), rendered left to right,
-  // each getting an equal share of the row's width. Filled in by
-  // `script/new-project.sh` from `.env` (see `.env.example`), or add your
-  // own files to asset/logos/ and list their filenames here.
-  logos: (),
+  lang: profile.lang,
   type: "Report",
   scope: "Scope",
   name: "Project's name",
   git_url: "https://gitlab-url.com",
-  date_creation: datetime.today(),
-  date_due: datetime.today(),
-  entity: "%%ENTITY_NAME%%",
-  entity_acronym: "%%ENTITY_ACRONYM%%",
-  section: "%%SECTION_NAME%%",
-  section_acronym: "%%SECTION_ACRONYM%%",
-  profil: "%%PROFILE_NAME%%",
-  profil_acronym: "%%PROFILE_ACRONYM%%",
-  locality: "%%ENTITY_LOCALITY%%",
+  date_creation: created,
+  date_due: created,
+  entities: profile.entities,
   year: "Year",
 )
 
 // ---------- Persons
 
-#let authors = (
-  (
-    firstname: "%%AUTHOR_FIRSTNAME%%",
-    lastname: "%%AUTHOR_LASTNAME%%",
-    gender: "%%AUTHOR_GENDER%%",
-    locality: "%%AUTHOR_LOCALITY%%",
-  ),
-)
+#let authors = (profile.author,)
 
 #let supervisors = (
   (firstname: "John", lastname: "Doe", gender: gender.m),
@@ -55,7 +49,7 @@
 #let versions = (
   (
     version: "0.0",
-    date: datetime.today(),
+    date: created,
     changes: [Document creation],
   ),
 )

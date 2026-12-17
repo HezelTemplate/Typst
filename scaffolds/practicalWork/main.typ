@@ -1,10 +1,10 @@
 #import "@local/hezel-templates:0.1.0": linguify, practical-work
-#import "data/metadata.typ": authors, metadata
+#import "data/metadata.typ": authors, logos, metadata
 
 #show: practical-work.with(
   metadata: metadata,
   authors: authors,
-  logos: metadata.logos.map(f => image("asset/logos/" + f, width: 100%)),
+  logos: logos,
 )
 
 // ---------- Introduction

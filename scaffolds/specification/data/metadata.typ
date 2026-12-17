@@ -1,110 +1,66 @@
-// -------------------------------------------------------------------
-// Copyright © 2024 Dimitri Julmy
-// License GPL-2.0-or-later
-// -------------------------------------------------------------------
-// Author : Dimitri Julmy <dim.julmy@gmail.com>
-// Date   : 18 May 2025
-// -------------------------------------------------------------------
-// Metadata of the specifications
-// -------------------------------------------------------------------
+#import "@local/hezel-templates:0.1.0": gender, tr
 
-// ---------- Imports
+// Personal details come from profile.toml, at the root of the document.
+#let profile = toml("../profile.toml")
 
-// Third-party
+// Set to the day the document was created by `script/new-project.sh`.
+#let created = datetime(year: 2025, month: 1, day: 1)
 
-// Values
-
-// ---------- Logos
-
-// Up to 5 logos (school(s), partner company...), rendered left to right,
-// each getting an equal share of the row's width. Filled in by
-// `script/new-project.sh` from `.env` (see `.env.example`), or add your
-// own file to assets/ and list its filename here.
-#let logos = ()
+// The logos listed in profile.toml, read from assets/logos/.
+#let logos = profile.logos.map(f => image(
+  "../assets/logos/" + f.split("/").last(),
+  width: 100%,
+))
 
 // ---------- Report
 
 #let report = (
-  name: [Cahier des charges],
-  lang: "fr",
-  date_creation: datetime(year: 2024, month: 09, day: 22),
-  date_due: datetime.today(),
+  name: tr(en: [Specification], fr: [Cahier des charges]),
+  lang: profile.lang,
+  date_creation: created,
+  date_due: created,
 )
 
 // ---------- Project
 
 #let project = (
-  scope: [Projet de semestre/bachelor / Autre],
-  name: [Titre du projet],
+  scope: tr(
+    en: [Semester/bachelor project / Other],
+    fr: [Projet de semestre/bachelor / Autre],
+  ),
+  name: tr(en: [Project title], fr: [Titre du projet]),
   git_url: "https://example.com/",
   duration: 18, // weeks
   credits: 4,
   hours_per_credit: 30,
 )
 
-// ---------- Entity
+// ---------- Entities
 
-#let entity = (
-  name: [%%ENTITY_NAME%%],
-  acronym: [%%ENTITY_ACRONYM%%],
-  sector: [Filière],
-  orientation: [Orientation],
-  locality: [%%ENTITY_LOCALITY%%],
-  year: [Année],
-)
+#let entities = profile.entities
 
-// ---------- Author.s
+// ---------- Persons
 
-#let authors = (
-  (
-    firstname: [%%AUTHOR_FIRSTNAME%%],
-    lastname: [%%AUTHOR_LASTNAME%%],
-    gender: [%%AUTHOR_GENDER%%],
-    title: [],
-  ),
-)
-
-// ---------- Supervisor.s
+#let authors = (profile.author,)
 
 #let supervisors = (
-  (
-    firstname: [],
-    lastname: [],
-    gender: [],
-    title: [],
-  ),
+  (firstname: "John", lastname: "Doe", gender: gender.m),
 )
-
-// ---------- Mandant.s
-
-#let mandants = (
-  (
-    firstname: [],
-    lastname: [],
-    gender: [],
-    title: [],
-    society: [],
-    url: "",
-  ),
-)
-
-// ---------- Experts.s
 
 #let experts = (
-  (
-    firstname: [],
-    lastname: [],
-    gender: [],
-    title: [],
-  ),
+  (firstname: "Jane", lastname: "Doe", gender: gender.f),
 )
 
-// ---------- Document version (from the oldest to the newest)
+// Who mandated the project, if anyone. Left empty, the cover page skips it:
+// (firstname: "", lastname: "", gender: gender.m, society: "", url: ""),
+#let mandants = ()
+
+// ---------- Document versions (oldest to newest)
 
 #let versions = (
   (
     version: "0.0",
-    date: datetime.today(),
-    changes: [Création du document],
+    date: created,
+    changes: tr(en: [Document creation], fr: [Création du document]),
   ),
 )

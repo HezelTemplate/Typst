@@ -17,15 +17,15 @@
 
   // Cover page — identical to `report`/`specification` (common/cover-
   // page.typ), the only differences being the course name appended after
-  // the faculty, and the submission date + repository URL added after the
+  // the entities, and the submission date + repository URL added after the
   // creation date.
   {
     title-cover(
       logos: logos,
       title: metadata.name,
       authors: authors,
-      submitted-to: metadata.entity,
-      faculty: [#metadata.section #linebreak() #metadata.course],
+      entities: metadata.entities,
+      course: metadata.course,
       date: [
         #linguify("date_creation") : #metadata.date_creation.display()
         #linebreak()

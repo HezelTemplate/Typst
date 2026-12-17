@@ -12,9 +12,12 @@
 ) = {
   set text(region: "ch", lang: minute.lang, font: "Times New Roman")
   set page(margin: (top: 3cm, bottom: 3cm, x: 1.5cm))
-  if logos.len() > 0 {
-    set page(header: logo-row(logos))
-  }
+  // `set ... if`, not a set rule inside an `if` block: that one would only
+  // apply within the block. The height keeps the logos inside the margin.
+  set page(header: {
+    set image(height: 1.6cm, fit: "contain")
+    logo-row(logos)
+  }) if logos.len() > 0
   show link: set text(fill: blue.darken(60%))
   set page(numbering: "1/1")
   set list(indent: 5pt, spacing: 0.8em, body-indent: 0.4em, marker: (
@@ -36,6 +39,8 @@
       #block(fill: colors.c2, width: 100%, inset: 10pt, it.body)
     ]
   }
+
+  let names(people) = people.map(a => a.lastname + " " + a.firstname).join(", ")
 
   // Extract chairman and scribe
   let scribe = ""
@@ -78,25 +83,9 @@
     [*#linguify("meeting_chair")*], [#chairman],
     [*#linguify("minute_taker")*], [#scribe],
     [*#linguify("expected_participants")*],
-    [
-      #for a in actors {
-        if not a.excused {
-          if a == actors.first() { a.lastname + " " + a.firstname } else {
-            ", " + a.lastname + " " + a.firstname
-          }
-        }
-      }
-    ],
+    [#names(actors.filter(a => not a.excused))],
 
-    [*#linguify("excused")*],
-    [
-      #for a in actors {
-        if a.excused {
-          a.lastname + " " + a.firstname
-          if a != actors.last() { ", " }
-        }
-      }
-    ],
+    [*#linguify("excused")*], [#names(actors.filter(a => a.excused))],
   )
 
   [== #linguify("agenda")]

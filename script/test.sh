@@ -1,62 +1,101 @@
 #!/usr/bin/env bash
+# Compiles every scaffold in place, then generates documents the way users do,
+# through new-project.sh. Everything happens in a temporary directory.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-TEMPLATES=(report practicalWork minutesMeeting minutesAgenda specification)
+EXAMPLE="$REPO_DIR/profile.example.toml"
 PASS=0
 FAIL=0
-FAILED_TEMPLATES=()
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
 NC='\033[0m'
 
-TMPDIR_OUT=$(mktemp -d)
-trap 'rm -rf "$TMPDIR_OUT"' EXIT
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
 
-# Always re-install so tests reflect current source
-echo -e "${YELLOW}Installing package...${NC}"
-bash "$SCRIPT_DIR/install.sh" >/dev/null
+# check <name> <command...>: passes if the command succeeds.
+check() {
+  local name="$1" output
+  shift
+  if output="$("$@" 2>&1)"; then
+    echo -e "  ${GREEN}PASS${NC}  $name"
+    PASS=$((PASS + 1))
+  else
+    echo -e "  ${RED}FAIL${NC}  $name"
+    while IFS= read -r line; do echo "        $line"; done <<<"$output"
+    FAIL=$((FAIL + 1))
+  fi
+}
+
+new_project() { PROFILE="$TMP/$1.toml" "$SCRIPT_DIR/new-project.sh" "$2" "$3"; }
+
+# Generation must fail and leave nothing behind.
+rejects() {
+  ! new_project "$1" report "$TMP/rejected/doc" && [ -z "$(ls -A "$TMP/rejected")" ]
+}
+
+# The generated document must not depend on the installed package, nor on
+# the Typst root being its own folder.
+standalone() {
+  ! grep -rn "@local/" "$1" --include="*.typ" &&
+    TYPST_PACKAGE_PATH="$TMP/none" typst compile --root "$TMP" "$1/main.typ"
+}
+
+has_images() {
+  local svg
+  typst compile --pages 1 "$2/main.typ" "$TMP/page.svg" || return 1
+  svg="$(grep -o '<image' "$TMP/page.svg" | wc -l)"
+  [ "$svg" -eq "$1" ] || {
+    echo "expected $1 logo(s) on the first page, got $svg"
+    return 1
+  }
+}
+
+# ---------- Profiles
+
+for n in 1 2; do
+  echo "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"${n}0\"><rect width=\"200\" height=\"${n}0\"/></svg>" >"$TMP/logo $n.svg"
+done
+profile() { sed "$2" "$EXAMPLE" >"$TMP/$1.toml"; }
+profile logos0 ''
+profile logos1 's|^logos = .*|logos = ["logo 1.svg"]|; s|^lang = .*|lang = "fr"|'
+profile logos2 "s|^logos = .*|logos = [\"logo 1.svg\", \"$TMP/logo 2.svg\"]|"
+profile special "s|^name = .*|name = 'A \"B\" \\\\ C \& D / \$x # [y] %%'|"
+profile entities ''
+cat >>"$TMP/entities.toml" <<'EOF'
+
+[[entities]]
+name = "Second Institution"
+acronym = ""
+locality = "City"
+section = ""
+specialization = ""
+EOF
+profile missing 's|^logos = .*|logos = ["nope.svg"]|'
+profile invalid 's|^lang = .*|lang = |'
+
+# ---------- Tests
+
+export TYPST_PACKAGE_PATH="$TMP/packages"
+check "install" "$SCRIPT_DIR/install.sh"
+
+for dir in "$REPO_DIR"/scaffolds/*/; do
+  t="$(basename "$dir")"
+  check "$t: scaffold in place" typst compile "$dir/main.typ" "$TMP/out.pdf"
+  for n in 0 1 2; do
+    check "$t: new document, $n logo(s)" new_project "logos$n" "$t" "$TMP/docs/$t $n"
+    check "$t: $n logo(s) rendered" has_images "$n" "$TMP/docs/$t $n"
+  done
+  check "$t: special characters" new_project special "$t" "$TMP/docs/$t special"
+  check "$t: two entities" new_project entities "$t" "$TMP/docs/$t entities"
+  check "$t: standalone" standalone "$TMP/docs/$t 1"
+done
+check "missing logo is rejected" rejects missing
+check "invalid profile is rejected" rejects invalid
 
 echo ""
-echo "Running template compilation tests..."
-echo "--------------------------------------"
-
-for template in "${TEMPLATES[@]}"; do
-  main="$REPO_DIR/scaffolds/$template/main.typ"
-
-  if [ ! -f "$main" ]; then
-    echo -e "  ${YELLOW}SKIP${NC}  $template  (no main.typ)"
-    continue
-  fi
-
-  out="$TMPDIR_OUT/$template.pdf"
-  output=$(typst compile "$main" "$out" 2>&1)
-  exit_code=$?
-
-  # Ignore deprecation warnings — only actual errors count
-  errors=$(echo "$output" | grep -E "^error:" || true)
-
-  if [ $exit_code -ne 0 ] || [ -n "$errors" ]; then
-    echo -e "  ${RED}FAIL${NC}  $template"
-    echo "$output" | grep -v "^warning:" | grep -v "^$" | sed 's/^/        /'
-    FAILED_TEMPLATES+=("$template")
-    FAIL=$((FAIL + 1))
-  else
-    echo -e "  ${GREEN}PASS${NC}  $template"
-    PASS=$((PASS + 1))
-  fi
-done
-
-echo "--------------------------------------"
 echo -e "Results: ${GREEN}${PASS} passed${NC}, ${RED}${FAIL} failed${NC}"
-
-if [ ${#FAILED_TEMPLATES[@]} -gt 0 ]; then
-  echo ""
-  echo -e "${RED}Failed: ${FAILED_TEMPLATES[*]}${NC}"
-  exit 1
-fi
-
-exit 0
+[ "$FAIL" -eq 0 ]

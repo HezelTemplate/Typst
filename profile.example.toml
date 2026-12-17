@@ -1,0 +1,30 @@
+# Personal profile, copied into each document by `script/new-project.sh`.
+#
+# Copy this file to `profile.toml` and fill in your own values. Without a
+# `profile.toml`, new documents get this example, to edit by hand.
+
+# Language of the document: "en" or "fr".
+lang = "en"
+
+# Up to 5 logos, rendered left to right with an equal share of the width.
+# Paths are absolute or relative to this file, e.g.
+#   logos = ["logo_school.svg", "/path/to/logo_partner.png"]
+# The script copies them to `assets/logos/`. In an existing document, add the
+# file there and its name here.
+logos = []
+
+[author]
+firstname = "John"
+lastname = "Doe"
+gender = "male" # male | female
+locality = "City"
+
+# Schools, employers... one `[[entities]]` block each. Repeat the block for a
+# document shared by several of them: the cover page shows them side by side.
+# `section` is the programme or faculty, "" to leave it out.
+[[entities]]
+name = "Your Institution"
+acronym = "Acronym"
+locality = "City"
+section = "Your programme"
+specialization = "Your orientation"

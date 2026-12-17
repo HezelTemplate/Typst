@@ -1,20 +1,3 @@
-// -------------------------------------------------------------------
-// Copyright © 2024 Dimitri Julmy
-// License GPL-2.0-or-later
-// -------------------------------------------------------------------
-// Author : Dimitri Julmy <dimitri.julmy@hes-so.ch>
-// Date   : 04 October 2024
-// -------------------------------------------------------------------
-// Table of Illustrations of the specifications (HEIA)
-// -------------------------------------------------------------------
-
-// ---------- Imports
-
-// Third-party
-
-// Values
-#import "../data/styling.typ": colors
-
 // ---------- Table of Illustrations
 
 // Primary Heading format in the table
