@@ -1,8 +1,10 @@
 #import "@local/hezel-templates:0.1.0": linguify, specification, versions-table
+#import "@preview/glossarium:0.5.6": make-glossary, register-glossary
 #import "./data/metadata.typ": (
   authors, entities, experts, logos, mandants, project, report, supervisors,
   versions,
 )
+#import "./bibliography/glossary.typ": glossary
 
 #show: specification.with(
   report: report,
@@ -17,21 +19,18 @@
   logos: logos,
 )
 
+#show: make-glossary
+#register-glossary(glossary)
+
 // ---------- Revision History
 
 = #linguify("table_versions") <table_versions>
-#versions-table(versions, colored: true)
+#versions-table(versions)
 
 // ---------- Table of Contents
 
 #pagebreak()
 #include "section/table_contents.typ"
-
-// ---------- Glossary
-
-#pagebreak()
-= #linguify("glossary") <glossary>
-#include "bibliography/glossary.typ"
 
 // ---------- Context
 
@@ -45,6 +44,24 @@
 = #linguify("goals") <goals>
 #include "section/goals.typ"
 
+// ---------- Scope
+
+#pagebreak()
+= #linguify("scope") <scope>
+#include "section/scope.typ"
+
+// ---------- Constraints
+
+#pagebreak()
+= #linguify("constraints") <constraints>
+#include "section/constraints.typ"
+
+// ---------- Deliverables
+
+#pagebreak()
+= #linguify("deliverables") <deliverables>
+#include "section/deliverables.typ"
+
 // ---------- Activities
 
 #pagebreak()
@@ -56,14 +73,30 @@
 #pagebreak()
 #include "section/planning.typ"
 
-// ---------- References
+// ---------- Risks
 
 #pagebreak()
-= #linguify("table_references") <table_references>
-#include "section/table_references.typ"
+= #linguify("risks") <risks>
+#include "section/risks.typ"
 
-// ---------- Table of Figures
+// ---------- Approval
 
 #pagebreak()
-= #linguify("table_illustrations") <table_illustrations>
-#include "section/table_illustrations.typ"
+= #linguify("approval") <approval>
+#include "section/validation.typ"
+
+// ---------- Glossary, left out when bibliography/glossary.typ defines no term
+
+#if glossary.len() > 0 {
+  pagebreak()
+  [= #linguify("glossary") <glossary>]
+  include "bibliography/glossary.typ"
+}
+
+// ---------- References, left out when nothing is cited
+
+#context if query(cite).len() > 0 {
+  pagebreak()
+  [= #linguify("table_references") <table_references>]
+  include "section/table_references.typ"
+}

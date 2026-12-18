@@ -125,8 +125,10 @@ Exported names (see [lib.typ](lib.typ)):
 | `chapter-header` | Unnumbered chapter title styled like a level-1 heading |
 | `colors` | Shared color palette |
 | `logo-row` | Row of logos, as rendered on cover pages |
-| `question-box`, `versions-table`, `acronyms-table`, `appendix` | See [components.typ](common/components.typ) |
-| `phases`, `time-allocation`, `task-list` | See [activities.typ](common/activities.typ) |
+| `ruled-table`, `versions-table`, `acronyms-table` | Tables, see [components.typ](common/components.typ) |
+| `question-box`, `appendix` | See [components.typ](common/components.typ) |
+| `phases`, `week-date` | See [activities.typ](common/activities.typ) |
+| `deliverables-table`, `risks-table`, `signatures` | See [activities.typ](common/activities.typ) |
 | `tr` | Text depending on the document language: `#tr(en: [Goal], fr: [But])` |
 | `gender`, `lang`, `title` | Helpers from [common/utils.typ](common/utils.typ) |
 | `linguify` | Re-export of `@preview/linguify`, for translated labels |

@@ -34,9 +34,10 @@
       subtitle: report.name,
       authors: authors,
       supervisors: supervisors,
+      experts: experts,
       mandants: mandants,
       entities: entities,
-      date: report.date_creation.display(),
+      date: report.date_creation.display("[day].[month].[year]"),
     )
     pagebreak()
   }

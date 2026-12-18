@@ -1,7 +1,9 @@
-#import "common/activities.typ": phases, task-list, time-allocation
+#import "common/activities.typ": (
+  deliverables-table, phases, risks-table, signatures, week-date,
+)
 #import "common/colors.typ": colors
 #import "common/components.typ": (
-  acronyms-table, appendix, question-box, versions-table,
+  acronyms-table, appendix, question-box, ruled-table, versions-table,
 )
 #import "common/logos.typ": logo-row
 #import "common/utils.typ": gender, lang, title, tr

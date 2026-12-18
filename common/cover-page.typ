@@ -12,6 +12,7 @@
   subtitle: none,
   authors: (),
   supervisors: (),
+  experts: (),
   mandants: (),
   entities: (),
   course: none,
@@ -45,6 +46,15 @@
     text(size: 13pt)[#for s in supervisors {
       s.firstname + " " + s.lastname
       if s != supervisors.last() { ", " }
+    }]
+  }
+  if experts.len() > 0 {
+    linebreak()
+    text(size: 12pt)[#linguify("assessed_by")]
+    linebreak()
+    text(size: 13pt)[#for e in experts {
+      e.firstname + " " + e.lastname
+      if e != experts.last() { ", " }
     }]
   }
   if mandants.len() > 0 {

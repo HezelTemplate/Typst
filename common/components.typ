@@ -14,36 +14,35 @@
   body,
 )
 
-// Revision history, from an array of (version, date, changes) dictionaries.
-// Sober by default (one thin rule under the header); `colored: true` gives
-// the filled header used by `specification`.
-#let versions-table(versions, colored: false) = {
-  let frame = (x, y) => (
-    left: if x == 1 { 1pt },
-    right: if x == 1 { 1pt },
-    top: if y == 0 or y == 1 { 2pt },
-    bottom: if y == 0 { 2pt } else if y == versions.len() { 0pt } else { 1pt },
-  )
-  show table.cell.where(y: 0): set text(
-    ..if colored { (weight: "medium", size: 13pt, fill: white) } else {
-      (weight: "bold")
-    },
-  )
+// The sober table of every document: italic header over a thin grey rule,
+// no other rules nor fills, cells not justified.
+#let ruled-table(columns, align, header, ..cells) = {
+  set par(justify: false)
   table(
-    columns: (15%, 15%, 70%),
-    align: (x, _) => if x == 2 { horizon } else { center + horizon },
-    inset: 8pt,
-    fill: if colored { (_, y) => if y == 0 { colors.c3 } },
-    stroke: if colored { frame },
-    table.header(
-      linguify("version"),
-      linguify("date"),
-      tr(en: [Changes], fr: [Modifications]),
-    ),
-    ..if not colored { (table.hline(stroke: 0.6pt + black),) },
-    ..for v in versions { (v.version, v.date.display(), v.changes) },
+    columns: columns,
+    column-gutter: 1.2em,
+    inset: (x: 0pt, y: 0.35em),
+    stroke: none,
+    align: align,
+    table.header(..header.map(emph)),
+    table.hline(stroke: 0.4pt + gray),
+    ..cells,
   )
 }
+
+// Revision history, from an array of (version, date, changes) dictionaries.
+#let versions-table(versions) = ruled-table(
+  (auto, auto, 1fr),
+  left,
+  (
+    linguify("version"),
+    linguify("date"),
+    tr(en: [Changes], fr: [Modifications]),
+  ),
+  ..for v in versions {
+    (v.version, v.date.display("[day].[month].[year]"), v.changes)
+  },
+)
 
 // Two-column list of acronyms, from an array of (acronym, meaning) pairs.
 #let acronyms-table(acronyms) = {

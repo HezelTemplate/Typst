@@ -1,100 +1,86 @@
-// Activities of a `specification`: phases (task groups), time and tasks.
+// Building blocks of a `specification`: phases, deliverables, risks and
+// signatures. Same sober look as the other documents: no fills, thin grey
+// rules.
 
-#import "colors.typ": colors
+#import "components.typ": ruled-table
 #import "utils.typ": tr
 
-#let name-cell(name, ..args) = grid.cell(
-  y: 0,
-  fill: colors.c3,
-  inset: 7pt,
-  ..args,
-  text(size: 14pt, weight: "medium", fill: white, name),
+#let date(d) = d.display("[day].[month].[year]")
+
+// Date of week `n` of the project, counted from 0 at `start`.
+#let week-date(start, n) = start + duration(weeks: n)
+
+// Title of a phase, kept with the start of its text.
+#let item-title(name) = block(
+  sticky: true,
+  below: 0.8em,
+  text(weight: "bold", name),
 )
 
 // One block per phase: name, description and deliverable.
 #let phases(groups) = for g in groups {
-  block(
-    breakable: false,
-    grid(
-      columns: 100%,
-      name-cell(g.name),
-      grid.cell(y: 1, inset: 7pt, g.desc),
-      grid.cell(
-        y: 2,
-        inset: 7pt,
-        [*#tr(en: [Deliverable], fr: [Délivrable])* : #g.deliverable],
-      ),
-    ),
-  )
+  block(above: 1.5em, below: 1.5em)[
+    #set par(first-line-indent: 0pt)
+    #item-title(g.name)
+    #g.desc
+
+    #emph(tr(en: [Deliverable], fr: [Livrable])): #g.deliverable
+  ]
 }
 
-// Workload of the project, then the hours allocated to each phase.
-#let time-allocation(project, groups, tasks) = {
-  let hours-per-week = calc.floor(
-    project.credits * project.hours_per_credit / project.duration,
-  )
-  tr(
-    en: [This #lower(project.scope) is worth #project.credits credits (1 credit equals #project.hours_per_credit hours of work) spread over #project.duration weeks. In addition to the weekly meeting of about 30 minutes between the people involved, the average time allocated to the project is #hours-per-week hours per week. The following time allocation is proposed:],
-    fr: [Ce #lower(project.scope) possède un poids de #project.credits crédits (1 crédit équivaut à #project.hours_per_credit heures de travail) étalé sur #project.duration semaines. En plus de la réunion hebdomadaire d'environ 30 minutes entre les différents acteurs du projet, le temps moyen par semaine alloué au projet est de #hours-per-week heures. La répartition suivante du temps est proposée :],
-  )
+// Deliverables with their due week and its date, from the project start.
+#let deliverables-table(start, deliverables) = ruled-table(
+  (1fr, auto, auto),
+  (left, right, left),
+  (
+    tr(en: [Deliverable], fr: [Livrable]),
+    tr(en: [Week], fr: [Semaine]),
+    tr(en: [Due date], fr: [Échéance]),
+  ),
+  ..for d in deliverables {
+    (d.name, str(d.at), date(week-date(start, d.at)))
+  },
+)
 
-  let hours = groups.map(g => tasks
-    .filter(t => t.related_group == g.key)
-    .map(t => t.estimated_time)
-    .sum(default: 0))
-  let last = groups.len() + 1
+// Risks with their probability, impact and planned mitigation.
+#let risks-table(risks) = ruled-table(
+  (1fr, auto, auto, 1fr),
+  (left, left, left, left),
+  (
+    tr(en: [Risk], fr: [Risque]),
+    tr(en: [Probability], fr: [Probabilité]),
+    [Impact],
+    tr(en: [Mitigation], fr: [Mesure]),
+  ),
+  ..for r in risks { (r.risk, r.probability, r.impact, r.mitigation) },
+)
 
-  show table.cell.where(y: 0): set text(
-    weight: "medium",
-    size: 13pt,
-    fill: white,
-  )
-  table(
-    columns: (70%, 30%),
-    inset: 8pt,
-    fill: (_, y) => if y == 0 { colors.c3 } else if y == last { colors.c4 },
-    stroke: (x, y) => (
-      left: if x == 0 { 0pt } else { 1pt },
-      right: if x == 0 { 1pt } else { 0pt },
-      top: if y == 0 or y == 1 { 2pt },
-      bottom: if y == 0 { 2pt } else if y == last { 0pt } else { 1pt },
-    ),
-    align: (x, y) => if x == 1 { horizon + center } else if y == last {
-      right
-    } else { horizon },
-    table.header([Phases], tr(en: [Allocated hours], fr: [Heures allouées])),
-    ..groups.zip(hours).map(((g, h)) => (g.name, str(h))).flatten(),
-    [*Total*], [*#str(hours.sum(default: 0))*],
-  )
-}
-
-// One block per task: name, description, dates, estimated time and phase.
-#let task-list(groups, tasks) = for t in tasks {
-  block(
-    breakable: false,
-    grid(
-      columns: (16%, 16%, 20%, 48%),
-      stroke: (x, y) => (
-        left: if calc.odd(x) { 1pt },
-        right: if x == 1 { 1pt },
-        top: if y == 3 { 1pt },
-        bottom: if y == 2 { 1pt },
+// One signature block per person, two per row. `groups` pairs a role with
+// its people: `((role, persons), ...)`. Empty groups are skipped.
+#let signatures(groups) = {
+  let field(label) = [
+    #label #box(
+      width: 1fr,
+      stroke: (bottom: 0.4pt + gray),
+      outset: (
+        bottom: 2pt,
       ),
-      align: (x, y) => if y >= 2 and x != 3 { center } else { left },
-      name-cell(t.name, colspan: 4),
-      grid.cell(y: 1, colspan: 4, inset: 7pt, t.desc),
-      ..(
-        tr(en: [*Start date*], fr: [*Date de début*]),
-        tr(en: [*End date*], fr: [*Date de fin*]),
-        tr(en: [*Estimated time [h]*], fr: [*Temps estimé [h]*]),
-        tr(en: [*Related phase*], fr: [*Phase associée*]),
-      ).map(grid.cell.with(y: 2, inset: 7pt)),
-      ..(
-        [#t.date_start.display()],
-        [#t.date_end.display()],
-        [#t.estimated_time],
-        [#groups.filter(g => g.key == t.related_group).map(g => g.name).join()],
-      ).map(grid.cell.with(y: 3, inset: 7pt)),
-    ),
-  )
+    )
+  ]
+  let cells = ()
+  for (role, persons) in groups {
+    for p in persons {
+      let society = p.at("society", default: "")
+      cells.push(block(breakable: false, width: 100%)[
+        #set par(first-line-indent: 0pt, justify: false)
+        #emph(role) \
+        #p.firstname #p.lastname#if society != "" [ (#society)]
+        #v(1.5em)
+        #field(tr(en: [Place and date:], fr: [Lieu et date:]))
+        #v(1.5em)
+        #field([Signature:])
+      ])
+    }
+  }
+  grid(columns: (1fr, 1fr), column-gutter: 2.5em, row-gutter: 3em, ..cells)
 }

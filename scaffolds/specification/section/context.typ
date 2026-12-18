@@ -2,4 +2,7 @@
 
 // ---------- Context
 
-#lorem(400)
+// TODO: describe the situation that leads to the project. Cite a glossary
+// term with `@key`, see bibliography/glossary.typ.
+
+TODO

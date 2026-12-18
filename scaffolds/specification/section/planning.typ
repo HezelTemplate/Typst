@@ -1,11 +1,16 @@
 // ---------- Imports
 
+#import "@local/hezel-templates:0.1.0": tr, week-date
 #import "@preview/timeliney:0.4.0"
 
-#import "@local/hezel-templates:0.1.0": colors
+#import "../data/metadata.typ": project
 #import "../data/tasks_group.typ": tasksgroups
 #import "../data/milestones.typ": milestones
-#import "../data/tasks.typ": tasks
+
+// One column per week. The years of the header come from the start date.
+#let start = project.date_start
+#let weeks = range(project.duration)
+#let years = weeks.map(n => week-date(start, n).year())
 
 // ---------- Planning
 
@@ -29,28 +34,21 @@
     stroke: (
       dash: "dashed",
       thickness: 0.4pt,
-      paint: colors.c1,
+      paint: gray,
     ),
   ),
   show-grid: true,
   {
     import timeliney: *
 
-    headerline(group(([*2024*], 14)), group(([*2025*], 5)))
-    headerline(
-      group(..range(14).map(n => strong("A" + str(n + 1)))),
-      group(..range(5).map(n => strong("A" + str(n + 15)))),
-    )
+    headerline(..years
+      .dedup()
+      .map(y => group(([*#y*], years.filter(x => x == y).len()))))
+    headerline(group(..weeks.map(n => strong[#tr(en: [W], fr: [S])#(n + 1)])))
 
-    // Display tasksgroups and related tasks
+    // One bar per phase
     for tg in tasksgroups {
-      taskgroup(title: [*#tg.name*], {
-        for t in tasks {
-          if tg.key == t.related_group {
-            task(t.name, (t.from, t.to), style: (stroke: 2pt + gray))
-          }
-        }
-      })
+      task(strong(tg.name), (tg.from, tg.to), style: (stroke: 2pt + gray))
     }
 
     // Display milestone
@@ -59,7 +57,8 @@
         at: m.at,
         style: (stroke: (dash: "dashed")),
         align(center, [
-          #m.name
+          #m.name \
+          #week-date(start, m.at).display("[day].[month].[year]")
         ]),
       )
     }

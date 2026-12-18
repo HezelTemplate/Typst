@@ -23,21 +23,16 @@
   name: tr(en: [Specification], fr: [Cahier des charges]),
   lang: profile.lang,
   date_creation: created,
-  date_due: created,
 )
 
 // ---------- Project
 
 #let project = (
-  scope: tr(
-    en: [Semester/bachelor project / Other],
-    fr: [Projet de semestre/bachelor / Autre],
-  ),
   name: tr(en: [Project title], fr: [Titre du projet]),
   git_url: "https://example.com/",
+  // Monday of the first week: the planning and the due dates start here.
+  date_start: datetime(year: 2025, month: 9, day: 15),
   duration: 18, // weeks
-  credits: 4,
-  hours_per_credit: 30,
 )
 
 // ---------- Persons

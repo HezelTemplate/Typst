@@ -1,4 +1,5 @@
 #import "../common/base-style.typ": apply-doc-base, doc-heading
+#import "../common/components.typ": ruled-table
 #import "../common/logos.typ": logo-row
 #import "../common/minutes.typ": agenda-table, meeting-details
 #import "@preview/linguify:0.5.0": linguify
@@ -38,21 +39,6 @@
   )
 
   let date(d) = d.display("[day].[month].[year]")
-
-  // A table with a single rule under its header, its cells not justified.
-  let ruled(columns, align, header, ..cells) = {
-    set par(justify: false)
-    table(
-      columns: columns,
-      column-gutter: 1.2em,
-      inset: (x: 0pt, y: 0.35em),
-      stroke: none,
-      align: align,
-      table.header(..header.map(emph)),
-      table.hline(stroke: 0.4pt + gray),
-      ..cells,
-    )
-  }
 
   // The agenda items. `title` is shared with the agenda; `name` is the
   // former field, still accepted.
@@ -103,7 +89,7 @@
     .filter(((_, talk)) => talk.at("decision", default: none) != none)
   if decisions.len() > 0 {
     [== #linguify("decisions")]
-    ruled(
+    ruled-table(
       (auto, 1fr),
       (right, left),
       (linguify("item_number"), linguify("decision")),
@@ -115,7 +101,7 @@
   // details it, `status` follows it up at the next meeting: all optional.
   if tasks.len() > 0 {
     [== #linguify("actions")]
-    ruled(
+    ruled-table(
       (auto, 1fr, auto, auto, auto),
       (right, left, left, left, left),
       (

@@ -40,6 +40,7 @@
       subtitle: metadata.at("type", default: none),
       authors: authors,
       supervisors: supervisors,
+      experts: experts,
       mandants: mandants,
       entities: metadata.entities,
       date: metadata.date_creation.display(),

@@ -1,27 +1,26 @@
 // ---------- Imports
 
-#import "@preview/glossarium:0.5.6": (
-  make-glossary, print-glossary, register-glossary,
-)
+#import "@local/hezel-templates:0.1.0": tr
+#import "@preview/glossarium:0.5.6": print-glossary
 
 // ---------- Terms of the glossary
 
+// Every term below is listed in the glossary; cite one in the text with
+// `@key` (`@api`). Leave the list empty, `()`, to drop the glossary.
+
 #let glossary = (
   (
-    key: "a",
-    short: [],
-    long: [],
-    description: [],
-    plural: [],
-    longplural: [],
-    group: [],
+    key: "api",
+    short: "API",
+    long: "Application Programming Interface",
+    description: tr(
+      en: [Interface through which programs communicate.],
+      fr: [Interface par laquelle des programmes communiquent.],
+    ),
   ),
 )
 
 // ---------- Glossary table
-
-#show: make-glossary
-#register-glossary(glossary)
 
 #set figure(placement: none)
 #show figure: set block(width: 100%)
@@ -29,4 +28,4 @@
   #align(left, [#c.body])
 ]
 
-#print-glossary(glossary)
+#print-glossary(glossary, show-all: true)
