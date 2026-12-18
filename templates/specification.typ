@@ -41,10 +41,9 @@
     pagebreak()
   }
 
-  set page(
-    numbering: "1/1",
-    ..page-decorations(title: project.name, authors: authors),
-  )
+  // The cover page is not numbered: the next one is page i (or 1).
+  counter(page).update(1)
+  set page(numbering: "1", ..page-decorations())
   set list(indent: 2em, tight: true)
   set heading(numbering: "1.1.")
   show heading: doc-heading

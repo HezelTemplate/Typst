@@ -4,16 +4,15 @@
 #import "../common/cover-page.typ": title-cover
 #import "@preview/linguify:0.5.0": linguify
 
-// Same visual treatment as a level-1 heading (see doc-heading in
-// common/base-style.typ), for manually-inserted chapter titles that are
-// excluded from the numbered heading/TOC flow (Revision History,
-// Executive Summary, Glossary, Annexes...).
-#let chapter-header(title) = {
-  v(1em)
-  set align(left)
-  text(size: 20pt, weight: "bold", fill: black, title)
-  v(1em)
-}
+// Unnumbered chapter, left out of the table of contents, for the front
+// matter (Revision History, Abstract, Glossary...). Styled like the other
+// chapters, and shown in the running header of its pages.
+#let chapter-header(title) = heading(
+  level: 1,
+  numbering: none,
+  outlined: false,
+  title,
+)
 
 #let report(
   metadata: (:),
@@ -48,10 +47,9 @@
     pagebreak()
   }
 
-  set page(
-    numbering: "1/1",
-    ..page-decorations(title: metadata.name, authors: authors),
-  )
+  // The cover page is not numbered: the next one is page i (or 1).
+  counter(page).update(1)
+  set page(numbering: "1", ..page-decorations())
   set heading(numbering: "1.1.")
   show heading: doc-heading
 

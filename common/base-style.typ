@@ -59,37 +59,61 @@
   }
 }
 
-// Header and footer of every page after the cover. Header: document title on
-// the left, current chapter on the right, hidden on the page a chapter starts.
-// Footer: authors on the left, page number on the right.
-#let page-decorations(title: [], authors: ()) = (
-  header: context {
-    let chapters = query(heading.where(level: 1))
-    if chapters.any(h => h.location().page() == here().page()) { return }
-    let before = chapters.filter(h => h.location().page() < here().page())
-    let chapter = if before.len() > 0 {
-      let h = before.last()
-      if h.numbering != none {
-        numbering(h.numbering, counter(heading).at(h.location()).first())
-        [ ]
+// Header and footer, following the academic convention (LaTeX report and
+// book classes). Pages before the first numbered chapter (abstract,
+// acknowledgements, table of contents...) are numbered i, ii, iii...; the
+// document resets the page counter to 1 before its first numbered chapter.
+// Header: current chapter on the left, current section on the right, none
+// on the page a chapter starts. Footer: page number, centered. With
+// `authors`, as for a student's work: authors on the left, "3 / 12" on the
+// right, so that each printed page can be traced back to its author.
+#let page-decorations(authors: none) = {
+  let number(h) = if h.numbering != none {
+    numbering(h.numbering, ..counter(heading).at(h.location()))
+    [ ]
+  }
+  (
+    header: context {
+      let page = here().page()
+      let chapters = query(heading.where(level: 1))
+      if chapters.any(h => h.location().page() == page) { return }
+      let before = chapters.filter(h => h.location().page() < page)
+      if before.len() == 0 { return }
+      let chapter = before.last()
+      // The first section starting on this page, else the last one before.
+      let sections = query(heading.where(level: 2)).filter(h => (
+        h.location().page() >= chapter.location().page()
+          and h.location().page() <= page
+      ))
+      let on-page = sections.filter(h => h.location().page() == page)
+      let section = if on-page.len() > 0 { on-page.first() } else {
+        sections.at(-1, default: none)
       }
-      h.body
-    }
-    set text(size: 10pt)
-    grid(
-      columns: (1fr, auto),
-      column-gutter: 1em,
-      title, chapter,
-    )
-    v(-0.6em)
-    line(length: 100%, stroke: 0.4pt)
-  },
-  footer: context {
-    set text(size: 10pt)
-    grid(
-      columns: (1fr, auto),
-      authors.map(a => [#a.firstname #a.lastname]).join(", "),
-      counter(page).display("1/1", both: true),
-    )
-  },
-)
+      set text(size: 10pt)
+      grid(
+        columns: (1fr, auto),
+        column-gutter: 1em,
+        [#number(chapter)#chapter.body],
+        if section != none [#number(section)#section.body],
+      )
+      v(-0.6em)
+      line(length: 100%, stroke: 0.4pt)
+    },
+    footer: context {
+      let main = query(heading.where(level: 1)).filter(h => h.numbering != none)
+      let roman = (
+        main.len() > 0 and here().page() < main.first().location().page()
+      )
+      set text(size: 10pt)
+      if authors == none {
+        align(center, counter(page).display(if roman { "i" } else { "1" }))
+      } else {
+        grid(
+          columns: (1fr, auto),
+          authors.map(a => [#a.firstname #a.lastname]).join(", "),
+          counter(page).display("1 / 1", both: true),
+        )
+      }
+    },
+  )
+}

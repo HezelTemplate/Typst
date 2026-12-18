@@ -86,7 +86,9 @@
 
 // ---------- Introduction
 
+// Pages are numbered i, ii, iii... up to here, then from 1.
 #pagebreak()
+#counter(page).update(1)
 = #linguify("introduction") <introduction>
 #include "section/introduction.typ"
 
