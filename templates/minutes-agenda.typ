@@ -1,5 +1,6 @@
 #import "../common/base-style.typ": apply-doc-base, doc-heading
 #import "../common/logos.typ": logo-row
+#import "../common/minutes.typ": agenda-table, meeting-details
 #import "@preview/linguify:0.5.0": linguify
 
 // Agenda sent before a meeting, on a single page. Same sober look as
@@ -29,34 +30,6 @@
     inset: (bottom: 0.25em),
     stroke: (bottom: 0.5pt),
     text(size: 14pt, weight: "bold", it.body),
-  )
-
-  let time(t) = t.display("[hour]:[minute]")
-  let person(a) = {
-    [#a.firstname #a.lastname]
-    if a.at("role", default: none) != none [ (#a.role)]
-  }
-  let names(people) = people.map(person).join(", ", default: "–")
-  let slot = (agenda.end - agenda.start).minutes()
-  let total = items.map(i => i.duration).sum(default: 0)
-
-  assert(
-    total <= slot,
-    message: "agenda items last "
-      + str(total)
-      + " min, more than the "
-      + str(slot)
-      + " min of the meeting",
-  )
-
-  // Label on the left, value on the right, no rules. Rows whose
-  // value is `none` are left out.
-  let details(..rows) = table(
-    columns: (auto, 1fr),
-    column-gutter: 1.5em,
-    inset: (x: 0pt, y: 0.35em),
-    stroke: none,
-    ..rows.pos().filter(((_, value)) => value != none).flatten(),
   )
 
   // ---- Content ----
@@ -89,65 +62,11 @@
 
   [== #linguify("meeting_details")]
 
-  let number = agenda.at("number", default: none)
-  let link-url = agenda.at("video_link", default: none)
-  details(
-    (linguify("meeting_number"), if number != none { str(number) }),
-    (linguify("meeting_objective"), agenda.at("objective", default: none)),
-    (
-      linguify("schedule"),
-      [#time(agenda.start) – #time(agenda.end) (#total min)],
-    ),
-    (
-      linguify("location"),
-      [#agenda.location_name, #agenda.location_street, #agenda.location_npa #agenda.location_locality],
-    ),
-    (linguify("room"), agenda.location_room),
-    (linguify("video_link"), if link-url != none { link(link-url) }),
-    (linguify("meeting_chair"), names(actors.filter(a => a.isChairman))),
-    (linguify("minute_taker"), names(actors.filter(a => a.isScribe))),
-    (
-      linguify("expected_participants"),
-      names(actors.filter(a => not a.excused)),
-    ),
-    (linguify("excused"), names(actors.filter(a => a.excused))),
-  )
+  meeting-details(agenda, actors, items)
 
   [== #linguify("agenda")]
 
-  // Start time of each item, from the start of the meeting.
-  let starts = items.fold((), (acc, i) => {
-    let previous = if acc.len() == 0 { agenda.start } else {
-      acc.last().at(0) + duration(minutes: acc.last().at(1))
-    }
-    acc + ((previous, i.duration),)
-  })
-  table(
-    columns: (auto, 1fr, auto, auto, auto),
-    column-gutter: 1.2em,
-    inset: (x: 0pt, y: 0.35em),
-    stroke: none,
-    align: (right, left, left, left, right),
-    table.header(
-      [*#linguify("item_number")*],
-      [*#linguify("item")*],
-      [*#linguify("responsible")*],
-      [*#linguify("time")*],
-      [*#linguify("duration_min")*],
-    ),
-    table.hline(stroke: 0.6pt),
-    ..items
-      .zip(starts)
-      .enumerate(start: 1)
-      .map(((n, (item, (start, _)))) => (
-        [#n.],
-        item.title,
-        item.at("responsible", default: []),
-        time(start),
-        str(item.duration),
-      ))
-      .flatten(),
-  )
+  agenda-table(agenda, items)
 
   let documents = agenda.at("documents", default: ())
   if documents.len() > 0 {

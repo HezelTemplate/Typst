@@ -1,8 +1,10 @@
-#import "../common/colors.typ": colors
+#import "../common/base-style.typ": apply-doc-base, doc-heading
 #import "../common/logos.typ": logo-row
-#import "../common/utils.typ": french-spacing
-#import "@preview/linguify:0.5.0": linguify, set-database
+#import "../common/minutes.typ": agenda-table, meeting-details
+#import "@preview/linguify:0.5.0": linguify
 
+// Minutes written after a meeting. Same sober look as `minutes-agenda`: black
+// text, no colored fills, a single rule under table headers.
 #let minutes-meeting(
   minute: (:),
   actors: (),
@@ -10,145 +12,133 @@
   tasks: (),
   logos: (),
   body,
-) = {
-  set text(region: "ch", lang: minute.lang, font: "Times New Roman")
-  set page(margin: (top: 3cm, bottom: 3cm, x: 1.5cm))
+) = apply-doc-base(lang: minute.lang, {
   // `set ... if`, not a set rule inside an `if` block: that one would only
   // apply within the block. The height keeps the logos inside the margin.
   set page(header: {
     set image(height: 1.6cm, fit: "contain")
     logo-row(logos)
   }) if logos.len() > 0
-  show link: set text(fill: blue.darken(60%))
-  show: french-spacing
-  set page(numbering: "1/1")
+  set page(numbering: "1 / 1")
   set list(indent: 5pt, spacing: 0.8em, body-indent: 0.4em, marker: (
     [•],
     [◦],
     [⁃],
   ))
-
-  set-database(toml("../common/lang.toml"))
-
-  show heading: it => {
-    if it.level == 1 [
-      #set align(center)
-      #set text(size: 27pt, weight: "extrabold", fill: white)
-      #block(fill: colors.c1, width: 100%, inset: 18pt, it.body)
-    ] else if it.level == 2 [
-      #set align(left)
-      #set text(size: 20pt, weight: "bold", fill: white)
-      #block(fill: colors.c2, width: 100%, inset: 10pt, it.body)
-    ]
-  }
-
-  let names(people) = people.map(a => a.lastname + " " + a.firstname).join(", ")
-
-  // Extract chairman and scribe
-  let scribe = ""
-  let chairman = ""
-  for a in actors {
-    if a.isChairman { chairman = a.lastname + " " + a.firstname }
-    if a.isScribe { scribe = a.lastname + " " + a.firstname }
-    if chairman != "" and scribe != "" { break }
-  }
-
-  // ---- Content ----
-
-  [= #linguify("meeting_minutes_of") #minute.seance_date.display()]
-
-  [== #minute.project_scope]
-
-  text(size: 15pt, weight: "medium", fill: colors.c1)[#minute.project_name]
-
-  [== #linguify("meeting_details")]
-
-  show table.cell.where(x: 0): set text(size: 12pt, fill: white)
-  set table(fill: (x, _) => if x == 0 { colors.c3 })
-
-  table(
-    columns: (22%, 78%),
-    align: horizon,
-    [*#linguify("location")*],
-    [#minute.location_name – #minute.location_street – #minute.location_npa #minute.location_locality],
-
-    [*#linguify("room")*], [#minute.location_room],
-    [*#linguify("date")*],
-    [#minute.seance_date.display("[day].[month].[year]")],
-
-    [*#linguify("schedule")*], [#minute.schedule],
+  show heading: doc-heading
+  // Section titles with a thin rule under them, so they stand apart from the
+  // labels of the tables.
+  show heading.where(level: 2): it => block(
+    above: 1.8em,
+    below: 0.9em,
+    width: 100%,
+    inset: (bottom: 0.25em),
+    stroke: (bottom: 0.5pt),
+    text(size: 14pt, weight: "bold", it.body),
   )
 
-  table(
-    columns: (22%, 78%),
-    align: horizon,
-    [*#linguify("meeting_chair")*], [#chairman],
-    [*#linguify("minute_taker")*], [#scribe],
-    [*#linguify("expected_participants")*],
-    [#names(actors.filter(a => not a.excused))],
+  let date(d) = d.display("[day].[month].[year]")
 
-    [*#linguify("excused")*], [#names(actors.filter(a => a.excused))],
-  )
-
-  [== #linguify("agenda")]
-
-  show table.cell.where(x: 0): set text(size: 11pt, fill: black)
-  show table.cell.where(y: 0): set text(size: 12pt, fill: white)
-  set table(fill: (_, y) => if y == 0 { colors.c3 })
-
-  table(
-    columns: (20%, 80%),
-    table.header[*#linguify("duration_min")*][*#linguify("objective_s")*],
-    ..for t-item in talks { (str(t-item.duration), t-item.name) },
-  )
-
-  pagebreak()
-  [== #linguify("discussions")]
-
-  for talk in talks {
-    block(
-      breakable: false,
-      grid(
-        rows: 3,
-        columns: 100%,
-        grid.cell(y: 0, fill: colors.c3, inset: 7pt, text(
-          size: 12pt,
-          weight: "bold",
-          fill: white,
-          talk.name,
-        )),
-        grid.cell(y: 1, inset: 7pt, talk.desc),
-        grid.cell(
-          y: 2,
-          inset: 7pt,
-          [*#linguify("decision_taken")* : #talk.decision],
-        ),
-      ),
+  // A table with a single rule under its header, its cells not justified.
+  let ruled(columns, align, header, ..cells) = {
+    set par(justify: false)
+    table(
+      columns: columns,
+      column-gutter: 1.2em,
+      inset: (x: 0pt, y: 0.35em),
+      stroke: none,
+      align: align,
+      table.header(..header.map(emph)),
+      table.hline(stroke: 0.4pt + gray),
+      ..cells,
     )
   }
 
-  [== #linguify("key_points")]
+  // The agenda items, under the name the shared table expects.
+  let items = talks.map(t => (..t, title: t.name))
 
-  table(
-    columns: (40%, 60%),
-    align: horizon,
-    table.header[*#linguify("objective_s")*][*#linguify("decision_s")*],
-    ..for talk in talks { (talk.name, talk.decision) },
-  )
+  // ---- Content ----
 
-  table(
-    columns: (26%, 50%, 12%, 12%),
-    align: (x, _) => if x == 0 or x == 1 { horizon } else { horizon + center },
-    table.header[*#linguify("tasks")*][*#linguify("description")*][*#linguify("assignee")*][*#linguify("due_date")*],
-    ..for task in tasks {
+  // A plain block, not a level 1 heading: doc-heading would break the page.
+  block(below: 1.2em, text(size: 20pt, weight: "bold")[
+    #linguify("meeting_minutes_of") #date(minute.seance_date)
+  ])
+
+  text(size: 14pt, minute.project_name)
+  linebreak()
+  emph(minute.project_scope)
+
+  [== #linguify("meeting_details")]
+
+  meeting-details(minute, actors, items)
+
+  [== #linguify("agenda")]
+
+  agenda-table(minute, items)
+
+  [== #linguify("discussions")]
+
+  // The title stays with the start of its text; a long text can run over
+  // the page. The decision is only shown when filled in.
+  for (n, talk) in talks.enumerate(start: 1) {
+    let decision = talk.at("decision", default: none)
+    block(below: 1.5em)[
+      #set par(first-line-indent: 0pt)
+      #block(sticky: true, below: 0.8em, text(weight: "bold")[#n. #talk.name])
+      #talk.desc
+      #if decision != none [
+
+        #emph(linguify("decision")): #decision
+      ]
+    ]
+  }
+
+  // Only the items where something was decided; no section if none was.
+  let decisions = talks
+    .enumerate(start: 1)
+    .filter(((_, talk)) => talk.at("decision", default: none) != none)
+  if decisions.len() > 0 {
+    [== #linguify("decisions")]
+    ruled(
+      (auto, 1fr),
+      (right, left),
+      (linguify("item_number"), linguify("decision")),
+      ..decisions.map(((n, talk)) => ([#n.], talk.decision)).flatten(),
+    )
+  }
+
+  // `item` is the number of the agenda item the action comes from, `desc`
+  // details it, `status` follows it up at the next meeting: all optional.
+  if tasks.len() > 0 {
+    [== #linguify("actions")]
+    ruled(
+      (auto, 1fr, auto, auto, auto),
+      (right, left, left, left, left),
       (
-        task.name,
-        task.desc,
-        task.exec,
-        task.date_due.display("[day].[month].[year]"),
-      )
-    },
-  )
+        linguify("item_number"),
+        linguify("action"),
+        linguify("responsible"),
+        linguify("due_date"),
+        linguify("status"),
+      ),
+      ..tasks
+        .map(task => {
+          let item = task.at("item", default: none)
+          let desc = task.at("desc", default: none)
+          let due = task.at("date_due", default: none)
+          (
+            if item != none [#item.] else [–],
+            if desc != none [#task.name \ #text(size: 0.9em, desc)] else {
+              task.name
+            },
+            task.exec,
+            if due != none { date(due) } else [–],
+            task.at("status", default: []),
+          )
+        })
+        .flatten(),
+    )
+  }
 
   body
-}
+})
