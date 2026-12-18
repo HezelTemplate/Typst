@@ -31,9 +31,8 @@
   location_locality: "Locality name",
   location_npa: "3333",
   location_room: "Room 101",
-  // Link of the video call, e.g. "https://teams.microsoft.com/...".
-  // `none` to leave it out.
-  video_link: none,
+  // Link of the video call, `none` to leave it out.
+  video_link: "https://example.com/TODO",
   // Documents to read before the meeting, `()` for none.
   documents: ([TODO],),
 )
