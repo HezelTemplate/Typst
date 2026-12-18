@@ -1,9 +1,9 @@
 #import "@local/hezel-templates:0.1.0": minutes-agenda
-#import "data/metadata.typ": actors, agenda, goals, logos
+#import "data/metadata.typ": actors, agenda, items, logos
 
 #show: minutes-agenda.with(
   agenda: agenda,
   actors: actors,
-  goals: goals,
+  items: items,
   logos: logos,
 )

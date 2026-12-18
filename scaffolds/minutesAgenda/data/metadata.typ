@@ -1,4 +1,4 @@
-#import "@local/hezel-templates:0.1.0": gender
+#import "@local/hezel-templates:0.1.0": gender, tr
 
 // Personal details come from profile.toml, at the root of the document.
 #let profile = toml("../profile.toml")
@@ -16,22 +16,38 @@
 
 #let agenda = (
   lang: profile.lang,
+  // Number of the meeting in the project, `none` to leave it out.
+  number: 1,
   project_scope: [Project scope],
   project_name: [Project name],
+  // What the meeting should achieve, e.g. [Validate the architecture].
+  // `none` to leave it out.
+  objective: [TODO],
   seance_date: created,
+  start: datetime(hour: 9, minute: 30, second: 0),
+  end: datetime(hour: 10, minute: 20, second: 0),
   location_name: "Location name",
   location_street: "Street 1",
   location_locality: "Locality name",
   location_npa: "3333",
   location_room: "Room 101",
-  schedule: "09:30 - 10:20",
+  // Link of the video call, e.g. "https://teams.microsoft.com/...".
+  // `none` to leave it out.
+  video_link: none,
+  // Documents to read before the meeting, `()` for none.
+  documents: ([TODO],),
 )
 
-// ---------- Actors
+// ---------- Participants
+//
+// `role` (e.g. [Supervisor], [Client], [Expert]) is optional.
+
+#let author = profile.author.firstname + " " + profile.author.lastname
 
 #let actors = (
   (
     ..profile.author,
+    role: tr(en: [Student], fr: [Étudiant·e]),
     isChairman: true,
     isScribe: true,
     excused: false,
@@ -40,23 +56,52 @@
     firstname: "John",
     lastname: "Doe",
     gender: gender.m,
+    role: tr(en: [Supervisor], fr: [Superviseur]),
     isChairman: false,
     isScribe: false,
     excused: false,
   ),
+  (
+    firstname: "Jane",
+    lastname: "Smith",
+    gender: gender.f,
+    role: tr(en: [Expert], fr: [Experte]),
+    isChairman: false,
+    isScribe: false,
+    excused: true,
+  ),
 )
 
-#let goals = (
+// ---------- Agenda items
+//
+// Numbered in this order; their start time is computed from `start` and the
+// durations, which must fit between `start` and `end`. The recurring items
+// can be removed.
+
+#let items = (
   (
-    desc: [TODO 1],
-    duration: 10,
+    title: tr(
+      en: [Approval of the previous minutes],
+      fr: [Approbation du PV de la séance précédente],
+    ),
+    responsible: author,
+    duration: 5,
   ),
   (
-    desc: [TODO 2],
+    title: tr(
+      en: [Follow-up of the open tasks],
+      fr: [Suivi des tâches ouvertes],
+    ),
+    responsible: author,
     duration: 10,
   ),
+  (title: [TODO], responsible: author, duration: 20),
+  (title: tr(en: [Miscellaneous], fr: [Divers]), duration: 5),
   (
-    desc: [TODO 3],
-    duration: 10,
+    title: tr(
+      en: [Date of the next meeting],
+      fr: [Date de la prochaine séance],
+    ),
+    duration: 5,
   ),
 )
