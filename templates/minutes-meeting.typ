@@ -54,8 +54,12 @@
     )
   }
 
-  // The agenda items, under the name the shared table expects.
-  let items = talks.map(t => (..t, title: t.name))
+  // The agenda items. `title` is shared with the agenda; `name` is the
+  // former field, still accepted.
+  let items = talks.map(t => (
+    ..t,
+    title: t.at("title", default: t.at("name", default: [])),
+  ))
 
   // ---- Content ----
 
@@ -80,12 +84,12 @@
 
   // The title stays with the start of its text; a long text can run over
   // the page. The decision is only shown when filled in.
-  for (n, talk) in talks.enumerate(start: 1) {
+  for (n, talk) in items.enumerate(start: 1) {
     let decision = talk.at("decision", default: none)
     block(below: 1.5em)[
       #set par(first-line-indent: 0pt)
-      #block(sticky: true, below: 0.8em, text(weight: "bold")[#n. #talk.name])
-      #talk.desc
+      #block(sticky: true, below: 0.8em, text(weight: "bold")[#n. #talk.title])
+      #talk.at("desc", default: none)
       #if decision != none [
 
         #emph(linguify("decision")): #decision
@@ -94,7 +98,7 @@
   }
 
   // Only the items where something was decided; no section if none was.
-  let decisions = talks
+  let decisions = items
     .enumerate(start: 1)
     .filter(((_, talk)) => talk.at("decision", default: none) != none)
   if decisions.len() > 0 {

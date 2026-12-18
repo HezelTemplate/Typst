@@ -40,18 +40,24 @@ rejects() {
 # The generated document must not depend on the installed package, nor on
 # the Typst root being its own folder.
 standalone() {
-  ! grep -rn "@local/" "$1" --include="*.typ" &&
-    TYPST_PACKAGE_PATH="$TMP/none" typst compile --root "$TMP" "$1/main.typ"
+  local entry
+  ! grep -rn "@local/" "$1" --include="*.typ" || return 1
+  for entry in "$1"/*.typ; do
+    TYPST_PACKAGE_PATH="$TMP/none" typst compile --root "$TMP" "$entry" ||
+      return 1
+  done
 }
 
 has_images() {
-  local svg
-  typst compile --pages 1 "$2/main.typ" "$TMP/page.svg" || return 1
-  svg="$(grep -o '<image' "$TMP/page.svg" | wc -l)"
-  [ "$svg" -eq "$1" ] || {
-    echo "expected $1 logo(s) on the first page, got $svg"
-    return 1
-  }
+  local entry svg
+  for entry in "$2"/*.typ; do
+    typst compile --pages 1 "$entry" "$TMP/page.svg" || return 1
+    svg="$(grep -o '<image' "$TMP/page.svg" | wc -l)"
+    [ "$svg" -eq "$1" ] || {
+      echo "$(basename "$entry"): expected $1 logo(s) on the first page, got $svg"
+      return 1
+    }
+  done
 }
 
 # ---------- Profiles
@@ -85,7 +91,10 @@ check "install" "$SCRIPT_DIR/install.sh"
 
 for dir in "$REPO_DIR"/scaffolds/*/; do
   t="$(basename "$dir")"
-  check "$t: scaffold in place" typst compile "$dir/main.typ" "$TMP/out.pdf"
+  for entry in "$dir"*.typ; do
+    check "$t: $(basename "$entry") in place" \
+      typst compile "$entry" "$TMP/out.pdf"
+  done
   for n in 0 1 2; do
     check "$t: new document, $n logo(s)" new_project "logos$n" "$t" "$TMP/docs/$t $n"
     check "$t: $n logo(s) rendered" has_images "$n" "$TMP/docs/$t $n"

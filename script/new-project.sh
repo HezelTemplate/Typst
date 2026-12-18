@@ -99,12 +99,18 @@ mkdir -p "$DOC/assets/logos"
   done
 } < <(sed -nE 's/^ *"(.*)",?$/\1/p' <<<"$LOGOS")
 
+# Every .typ at the top of the scaffold is a document: `main.typ` for most,
+# `agenda.typ` and `minutes.typ` for a meeting, which share their data.
 echo "Compiling..."
-typst compile "$DOC/main.typ"
+for entry in "$DOC"/*.typ; do
+  typst compile "$entry"
+done
 mv "$DOC" "$DEST"
 
-echo "Created new '$TEMPLATE' document: $DEST/main.pdf"
+echo "Created new '$TEMPLATE' document(s) in $DEST:"
+for pdf in "$DEST"/*.pdf; do echo "  $pdf"; done
 echo ""
 echo "Next steps:"
 echo "  1. Edit $DEST/data/metadata.typ (and profile.toml if needed)"
-echo "  2. Run: typst compile $DEST/main.typ"
+echo "  2. Compile:"
+for entry in "$DEST"/*.typ; do echo "       typst compile $entry"; done

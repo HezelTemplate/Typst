@@ -14,7 +14,7 @@
 
 // ---------- Meeting
 
-#let minute = (
+#let meeting = (
   lang: profile.lang,
   // Number of the meeting in the project, `none` to leave it out.
   number: 1,
@@ -33,6 +33,8 @@
   location_room: "Room 101",
   // Link of the video call, `none` to leave it out.
   video_link: "https://example.com/TODO",
+  // Documents to read before the meeting, `()` for none.
+  documents: ([TODO],),
 )
 
 // ---------- Participants
@@ -69,48 +71,43 @@
   ),
 )
 
-// ---------- Agenda items and discussions
+// ---------- Agenda items
 //
-// The same items as in the agenda, with what was said (`desc`) and, when
-// something was decided, the `decision`. Numbered in this order; their start
-// time is computed from `start` and the durations, which must fit between
-// `start` and `end`.
+// Numbered in this order; their start time is computed from `start` and the
+// durations, which must fit between `start` and `end`. The recurring items
+// can be removed.
+//
+// After the meeting, for the minutes: what was said (`desc`) and, when
+// something was decided, the `decision`. The agenda ignores both.
 
-#let talks = (
+#let items = (
   (
-    name: tr(
+    title: tr(
       en: [Approval of the previous minutes],
       fr: [Approbation du PV de la séance précédente],
     ),
     responsible: author,
     duration: 5,
-    desc: [-],
   ),
   (
-    name: tr(
+    title: tr(
       en: [Follow-up of the open tasks],
       fr: [Suivi des tâches ouvertes],
     ),
     responsible: author,
     duration: 10,
-    desc: [-],
   ),
   (
-    name: [TODO],
+    title: [TODO],
     responsible: author,
     duration: 20,
-    desc: [-],
+    desc: [TODO],
     decision: [TODO],
   ),
+  (title: tr(en: [Miscellaneous], fr: [Divers]), duration: 5),
   (
-    name: tr(en: [Miscellaneous], fr: [Divers]),
+    title: tr(en: [Date of the next meeting], fr: [Date de la prochaine séance]),
     duration: 5,
-    desc: [-],
-  ),
-  (
-    name: tr(en: [Date of the next meeting], fr: [Date de la prochaine séance]),
-    duration: 5,
-    desc: [-],
   ),
 )
 

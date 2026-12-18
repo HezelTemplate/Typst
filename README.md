@@ -40,8 +40,8 @@
    ./script/new-project.sh <template> ~/path/to/my/new/document
    ```
 
-   The document is compiled once right away, to `main.pdf`. If anything
-   fails, nothing is created.
+   The document is compiled once right away, to `main.pdf` (`agenda.pdf` and
+   `minutes.pdf` for a meeting). If anything fails, nothing is created.
 
 3. Fill in `data/metadata.typ`, then write the content.
 
@@ -51,11 +51,19 @@
    typst compile ~/path/to/my/new/document/main.typ
    ```
 
+   A meeting has two documents: `agenda.typ`, sent before the meeting, and
+   `minutes.typ`, written after it.
+
+   ```sh
+   typst compile ~/path/to/my/new/meeting/agenda.typ
+   typst compile ~/path/to/my/new/meeting/minutes.typ
+   ```
+
 Every document has the same layout:
 
 | Path | Content |
 |---|---|
-| `main.typ` | Entry point, lists the chapters |
+| `main.typ` | Entry point, lists the chapters (`agenda.typ` and `minutes.typ` for a meeting) |
 | `profile.toml` | Copy of your profile |
 | `data/metadata.typ` | Title, dates, people... |
 | `assets/logos/` | Logos listed in `profile.toml` |
@@ -71,17 +79,16 @@ imports are relative, so it can also live inside a larger repository.
 |---|---|---|
 | `report` | `./script/new-project.sh report <dest>` | Full academic/project report |
 | `practicalWork` | `./script/new-project.sh practicalWork <dest>` | Simplified practical work report |
-| `minutesMeeting` | `./script/new-project.sh minutesMeeting <dest>` | Meeting minutes (PV) |
-| `minutesAgenda` | `./script/new-project.sh minutesAgenda <dest>` | Meeting agenda |
+| `meeting` | `./script/new-project.sh meeting <dest>` | Meeting agenda and minutes (PV), from the same data |
 | `specification` | `./script/new-project.sh specification <dest>` | Project specification |
 
 ### Examples
 
 New documents as generated, before any editing. Click for the full PDF.
 
-| [report] | [practicalWork] | [specification] | [minutesMeeting] | [minutesAgenda] |
+| [report] | [practicalWork] | [specification] | [agenda] | [minutes] |
 |---|---|---|---|---|
-| ![report][img1] | ![practicalWork][img2] | ![specification][img3] | ![minutesMeeting][img4] | ![minutesAgenda][img5] |
+| ![report][img1] | ![practicalWork][img2] | ![specification][img3] | ![agenda][img4] | ![minutes][img5] |
 
 [report]: examples/report.pdf
 [img1]: examples/report.png
@@ -89,10 +96,10 @@ New documents as generated, before any editing. Click for the full PDF.
 [img2]: examples/practicalWork.png
 [specification]: examples/specification.pdf
 [img3]: examples/specification.png
-[minutesMeeting]: examples/minutesMeeting.pdf
-[img4]: examples/minutesMeeting.png
-[minutesAgenda]: examples/minutesAgenda.pdf
-[img5]: examples/minutesAgenda.png
+[agenda]: examples/meeting-agenda.pdf
+[img4]: examples/meeting-agenda.png
+[minutes]: examples/meeting-minutes.pdf
+[img5]: examples/meeting-minutes.png
 
 ## Package API
 
