@@ -9,7 +9,6 @@
 
 // ---------- Introduction
 
-#pagebreak()
 = #linguify("introduction") <introduction>
 #include "section/introduction.typ"
 

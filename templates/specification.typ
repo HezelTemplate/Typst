@@ -1,4 +1,6 @@
-#import "../common/base-style.typ": apply-doc-base, doc-heading
+#import "../common/base-style.typ": (
+  apply-doc-base, doc-heading, page-decorations,
+)
 #import "../common/cover-page.typ": title-cover
 #import "@preview/linguify:0.5.0": linguify
 
@@ -37,12 +39,13 @@
       date: report.date_creation.display(),
     )
     pagebreak()
-    pagebreak()
   }
 
-  set page(numbering: "1/1")
+  set page(
+    numbering: "1/1",
+    ..page-decorations(title: project.name, authors: authors),
+  )
   set list(indent: 2em, tight: true)
-  set par(first-line-indent: 2.5em, justify: true, leading: 1em)
   set heading(numbering: "1.1.")
   show heading: doc-heading
 

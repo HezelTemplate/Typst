@@ -12,8 +12,13 @@
 // Landscape orientation
 #set page(flipped: true)
 
-// Special margin for the planning (x : for both left and right)
-#set page(margin: (top: 0.6cm, bottom: 0.6cm, x: 0.5cm))
+// Special margin for the planning (x : for both left and right), without
+// header and footer, which would not fit.
+#set page(
+  margin: (top: 0.6cm, bottom: 0.6cm, x: 0.5cm),
+  header: none,
+  footer: none,
+)
 
 = Planning
 

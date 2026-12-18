@@ -20,7 +20,7 @@
   set align(center)
   set par(justify: false)
   set text(fill: black)
-  show link: underline
+  show link: set text(fill: blue.darken(60%))
 
   logo-row(logos)
   v(2em)

@@ -1,4 +1,6 @@
-#import "../common/base-style.typ": apply-doc-base, doc-heading
+#import "../common/base-style.typ": (
+  apply-doc-base, doc-heading, page-decorations,
+)
 #import "../common/cover-page.typ": title-cover
 #import "@preview/linguify:0.5.0": linguify
 
@@ -38,7 +40,11 @@
     pagebreak()
   }
 
-  set page(numbering: "1/1")
+  set page(
+    numbering: "1/1",
+    ..page-decorations(title: metadata.name, authors: authors),
+  )
+  set heading(numbering: "1.1.")
   show heading: doc-heading
 
   body

@@ -13,19 +13,22 @@
 #let apply-doc-base(lang: "en", body) = {
   set page(
     flipped: false,
-    margin: (bottom: 2cm, top: 2cm, x: 1.5cm),
+    margin: (bottom: 2.5cm, top: 2.5cm, x: 2.5cm),
     paper: "a4",
   )
   set text(
-    font: "Times New Roman",
+    // Libertinus Serif ships with Typst: the fallback where Times New Roman
+    // is not installed.
+    font: ("Times New Roman", "Libertinus Serif"),
     lang: lang,
     region: "ch",
     size: 12pt,
     weight: "regular",
     fill: black,
   )
-  set par(first-line-indent: 2.5em, justify: true, leading: 1em)
-  show link: underline
+  // Paragraphs are marked by their indent only, not by extra space.
+  set par(first-line-indent: 1.5em, justify: true, leading: 1em, spacing: 1em)
+  show link: set text(fill: blue.darken(60%))
   show: french-spacing
   set-database(toml("lang.toml"))
   body
@@ -55,3 +58,38 @@
     v(0.2em)
   }
 }
+
+// Header and footer of every page after the cover. Header: document title on
+// the left, current chapter on the right, hidden on the page a chapter starts.
+// Footer: authors on the left, page number on the right.
+#let page-decorations(title: [], authors: ()) = (
+  header: context {
+    let chapters = query(heading.where(level: 1))
+    if chapters.any(h => h.location().page() == here().page()) { return }
+    let before = chapters.filter(h => h.location().page() < here().page())
+    let chapter = if before.len() > 0 {
+      let h = before.last()
+      if h.numbering != none {
+        numbering(h.numbering, counter(heading).at(h.location()).first())
+        [ ]
+      }
+      h.body
+    }
+    set text(size: 10pt)
+    grid(
+      columns: (1fr, auto),
+      column-gutter: 1em,
+      title, chapter,
+    )
+    v(-0.6em)
+    line(length: 100%, stroke: 0.4pt)
+  },
+  footer: context {
+    set text(size: 10pt)
+    grid(
+      columns: (1fr, auto),
+      authors.map(a => [#a.firstname #a.lastname]).join(", "),
+      counter(page).display("1/1", both: true),
+    )
+  },
+)
