@@ -74,11 +74,22 @@ sed -i.bak "s/^#let created = .*/#let created = datetime($TODAY)/" \
   "$DOC/data/metadata.typ"
 rm "$DOC/data/metadata.typ.bak"
 
-# Copy the logos. Typst reads the list, which also validates the profile;
-# the pretty-printed JSON array has one path per line, logos_dir first.
+# Copy the entities' logos. Typst reads the list, which also validates the
+# profile; the pretty-printed JSON array has one path per line, logos_dir
+# first.
 cat >"$DOC/logos.typ" <<'EOF'
 #let profile = toml("profile.toml")
-#metadata((profile.at("logos_dir", default: "logos"), ..profile.logos)) <logos>
+#assert(
+  "logos" not in profile,
+  message: "`logos` is no longer read: give each [[entities]] its `logo`",
+)
+#metadata((
+  profile.at("logos_dir", default: "logos"),
+  ..profile
+    .at("entities", default: ())
+    .map(e => e.at("logo", default: ""))
+    .filter(l => l != ""),
+)) <logos>
 EOF
 LOGOS="$(typst query "$DOC/logos.typ" "<logos>" --field value --one --pretty 2>"$WORK_DIR/log")" || {
   cat "$WORK_DIR/log" >&2

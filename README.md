@@ -19,16 +19,18 @@
    $EDITOR profile.toml
    ```
 
-   It holds the language (`en` or `fr`), author, institution, programme and
-   logos used by every new document. Without a `profile.toml`, documents get
+   It holds the language (`en` or `fr`), author, institutions with their
+   programme and logo, used by every new document. Without a `profile.toml`, documents get
    the example values.
 
    Put your logo files in `logos/` (ignored by Git, see `logos_dir`), preferably
    as SVG, otherwise as high-resolution PNG.
 
-   A profile can list several institutions (`[[entities]]`) and up to 5 logos,
-   for documents they share. If each document concerns only one of them, keep
-   one profile per institution and choose it at creation:
+   A profile can list several institutions (`[[entities]]`), each with its
+   logo. A document names all of them by default and shows their logos, up to
+   5; to keep only some, edit `entities` in its `data/metadata.typ`. If each
+   document concerns only one of them, you can also keep one profile per
+   institution and choose it at creation:
 
    ```sh
    PROFILE=profile.unitbv.toml ./script/new-project.sh report <dest>
@@ -66,7 +68,7 @@ Every document has the same layout:
 | `main.typ` | Entry point, lists the chapters (`agenda.typ` and `minutes.typ` for a meeting) |
 | `profile.toml` | Copy of your profile |
 | `data/metadata.typ` | Title, dates, people... |
-| `assets/logos/` | Logos listed in `profile.toml` |
+| `assets/logos/` | Logos of the entities in `profile.toml` |
 | `lib/hezel-templates/` | Copy of the package, not meant to be edited |
 
 Thanks to that copy, a document doesn't need this package to be installed and

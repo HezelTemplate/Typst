@@ -68,8 +68,18 @@ for n in 1 2; do
 done
 profile() { sed "$2" "$EXAMPLE" >"$TMP/$1.toml"; }
 profile logos0 ''
-profile logos1 's|^logos = .*|logos = ["logo 1.svg"]|; s|^lang = .*|lang = "fr"|'
-profile logos2 "s|^logos = .*|logos = [\"logo 1.svg\", \"$TMP/logos/logo 2.svg\"]|; s|^logos_dir = .*|logos_dir = \"$TMP/logos\"|"
+profile logos1 's|^logo = .*|logo = "logo 1.svg"|; s|^lang = .*|lang = "fr"|'
+profile logos2 "s|^logo = .*|logo = \"logo 1.svg\"|; s|^logos_dir = .*|logos_dir = \"$TMP/logos\"|"
+cat >>"$TMP/logos2.toml" <<EOF
+
+[[entities]]
+name = "Partner"
+acronym = ""
+locality = "City"
+section = ""
+specialization = ""
+logo = "$TMP/logos/logo 2.svg"
+EOF
 profile special "s|^name = .*|name = 'A \"B\" \\\\ C \& D / \$x # [y] %%'|"
 profile entities ''
 cat >>"$TMP/entities.toml" <<'EOF'
@@ -80,8 +90,10 @@ acronym = ""
 locality = "City"
 section = ""
 specialization = ""
+logo = ""
 EOF
-profile missing 's|^logos = .*|logos = ["nope.svg"]|'
+profile missing 's|^logo = .*|logo = "nope.svg"|'
+profile oldlogos '1i logos = []'
 profile invalid 's|^lang = .*|lang = |'
 
 # ---------- Tests
@@ -104,6 +116,7 @@ for dir in "$REPO_DIR"/scaffolds/*/; do
   check "$t: standalone" standalone "$TMP/docs/$t 1"
 done
 check "missing logo is rejected" rejects missing
+check "former logos list is rejected" rejects oldlogos
 check "invalid profile is rejected" rejects invalid
 
 echo ""

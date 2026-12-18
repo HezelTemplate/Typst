@@ -6,14 +6,9 @@
 # Language of the document: "en" or "fr".
 lang = "en"
 
-# Up to 5 logos, rendered left to right with an equal share of the width.
-# SVG is best, otherwise a high-resolution PNG (EPS is not supported by Typst).
-#   logos = ["school.svg", "partner.png"]
-# Files are looked up in `logos_dir` (absolute, ~/... or relative to this file)
-# and copied to `assets/logos/` in the document. To add one to an existing
-# document, put it there and add its name here: `logos_dir` is then unused.
+# Folder of the entities' logos (absolute, ~/... or relative to this file).
+# They are copied to `assets/logos/` in each new document.
 logos_dir = "logos"
-logos = []
 
 [author]
 firstname = "John"
@@ -25,9 +20,16 @@ locality = "City"
 # document shared by several of them: the cover page shows them side by side.
 # `section` is the programme or faculty, `specialization` the orientation within
 # it; "" leaves either out.
+#
+# `logo` is a file in `logos_dir`, "" for none. Every document shows the logos
+# of the entities it names (up to 5), left to right. SVG is best, otherwise a
+# high-resolution PNG (EPS is not supported by Typst). To add one to an
+# existing document, put it in its `assets/logos/` and set `logo` in its
+# `profile.toml`.
 [[entities]]
 name = "Your Institution"
 acronym = "Acronym"
 locality = "City"
 section = "Your programme"
 specialization = "Your orientation"
+logo = ""

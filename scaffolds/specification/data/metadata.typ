@@ -6,11 +6,16 @@
 // Set to the day the document was created by `script/new-project.sh`.
 #let created = datetime(year: 2025, month: 1, day: 1)
 
-// The logos listed in profile.toml, read from assets/logos/.
-#let logos = profile.logos.map(f => image(
-  "../assets/logos/" + f.split("/").last(),
-  width: 100%,
-))
+// The entities this document names, from profile.toml: remove those it
+// doesn't concern, e.g. `profile.entities.slice(0, 1)`.
+#let entities = profile.entities
+
+// Their logos, read from assets/logos/, in the same order.
+#let logos = (
+  entities
+    .filter(e => e.at("logo", default: "") != "")
+    .map(e => image("../assets/logos/" + e.logo.split("/").last(), width: 100%))
+)
 
 // ---------- Report
 
@@ -34,10 +39,6 @@
   credits: 4,
   hours_per_credit: 30,
 )
-
-// ---------- Entities
-
-#let entities = profile.entities
 
 // ---------- Persons
 
