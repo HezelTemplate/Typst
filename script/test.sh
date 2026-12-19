@@ -30,7 +30,25 @@ check() {
   fi
 }
 
-new_project() { PROFILE="$TMP/$1.toml" "$SCRIPT_DIR/new-project.sh" "$2" "$3"; }
+# new_project <profile> <template>... <destination>
+new_project() { PROFILE="$TMP/$1.toml" "$SCRIPT_DIR/new-project.sh" "${@:2}"; }
+
+# One shared/ folder for all the documents, and nothing of it repeated.
+mutualised() {
+  local name
+  for name in shared lib profile.toml project.typ glossary.typ bibliography.bib logos; do
+    [ "$(find "$1" -name "$name" | wc -l)" -eq 1 ] || {
+      echo "expected exactly one $name"
+      return 1
+    }
+  done
+}
+
+# An invalid list of templates must fail and leave nothing behind.
+rejects_templates() {
+  ! new_project logos0 "$@" "$TMP/rejected/doc" &&
+    [ -z "$(ls -A "$TMP/rejected" 2>/dev/null)" ]
+}
 
 # Generation must fail and leave nothing behind.
 rejects() {
@@ -42,7 +60,8 @@ rejects() {
 standalone() {
   local entry
   ! grep -rn "@local/" "$1" --include="*.typ" || return 1
-  for entry in "$1"/*.typ; do
+  for entry in "$1"/*.typ "$1"/*/{main,agenda,minutes}.typ; do
+    [ -f "$entry" ] || continue
     TYPST_PACKAGE_PATH="$TMP/none" typst compile --root "$TMP" "$entry" ||
       return 1
   done
@@ -51,7 +70,7 @@ standalone() {
 has_images() {
   local entry svg
   for entry in "$2"/*.typ; do
-    typst compile --pages 1 "$entry" "$TMP/page.svg" || return 1
+    typst compile --root "$TMP" --pages 1 "$entry" "$TMP/page.svg" || return 1
     svg="$(grep -o '<image' "$TMP/page.svg" | wc -l)"
     [ "$svg" -eq "$1" ] || {
       echo "$(basename "$entry"): expected $1 logo(s) on the first page, got $svg"
@@ -115,6 +134,17 @@ for dir in "$REPO_DIR"/scaffolds/*/; do
   check "$t: two entities" new_project entities "$t" "$TMP/docs/$t entities"
   check "$t: standalone" standalone "$TMP/docs/$t 1"
 done
+ALL=()
+for dir in "$REPO_DIR"/scaffolds/*/; do ALL+=("$(basename "$dir")"); done
+check "all together: new project" new_project logos2 "${ALL[@]}" "$TMP/docs/all"
+check "all together: standalone" standalone "$TMP/docs/all"
+check "all together: one shared folder" mutualised "$TMP/docs/all"
+for t in "${ALL[@]}"; do
+  check "all together: $t logos" has_images 2 "$TMP/docs/all/$t"
+done
+check "report and specification" new_project logos1 report specification "$TMP/docs/two"
+check "unknown template is rejected" rejects_templates report nope
+check "repeated template is rejected" rejects_templates report report
 check "missing logo is rejected" rejects missing
 check "former logos list is rejected" rejects oldlogos
 check "invalid profile is rejected" rejects invalid

@@ -7,7 +7,7 @@
 lang = "en"
 
 # Folder of the entities' logos (absolute, ~/... or relative to this file).
-# They are copied to `assets/logos/` in each new document.
+# They are copied to `shared/assets/logos/` in each new project.
 logos_dir = "logos"
 
 [author]
@@ -24,8 +24,8 @@ locality = "City"
 # `logo` is a file in `logos_dir`, "" for none. Every document shows the logos
 # of the entities it names (up to 5), left to right. SVG is best, otherwise a
 # high-resolution PNG (EPS is not supported by Typst). To add one to an
-# existing document, put it in its `assets/logos/` and set `logo` in its
-# `profile.toml`.
+# existing project, put it in its `shared/assets/logos/` and set `logo` in its
+# `shared/profile.toml`.
 [[entities]]
 name = "Your Institution"
 acronym = "Acronym"

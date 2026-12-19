@@ -45,7 +45,17 @@
    The document is compiled once right away, to `main.pdf` (`agenda.pdf` and
    `minutes.pdf` for a meeting). If anything fails, nothing is created.
 
-3. Fill in `data/metadata.typ`, then write the content.
+   For several documents about the same project, list their templates:
+
+   ```sh
+   ./script/new-project.sh report meeting specification ~/path/to/my/project/docs
+   ```
+
+   Each document gets its own folder (`report/`, `meeting/`...) and they all use
+   one `shared/` folder: same project details, persons, profile, logos, glossary
+   and bibliography.
+
+3. Fill in `shared/project.typ` and `data/metadata.typ`, then write the content.
 
 4. Compile.
 
@@ -61,15 +71,27 @@
    typst compile ~/path/to/my/new/meeting/minutes.typ
    ```
 
+   Documents created together read `shared/` next to their folder, so pass the
+   project folder as root:
+
+   ```sh
+   cd ~/path/to/my/project/docs
+   typst compile --root . report/main.typ
+   ```
+
 Every document has the same layout:
 
 | Path | Content |
 |---|---|
 | `main.typ` | Entry point, lists the chapters (`agenda.typ` and `minutes.typ` for a meeting) |
-| `profile.toml` | Copy of your profile |
-| `data/metadata.typ` | Title, dates, people... |
-| `assets/logos/` | Logos of the entities in `profile.toml` |
-| `lib/hezel-templates/` | Copy of the package, not meant to be edited |
+| `data/metadata.typ` | What is specific to the document: type, dates, versions... |
+| `shared/project.typ` | Project name, scope and repository, authors, supervisors... |
+| `shared/profile.toml` | Copy of your profile |
+| `shared/common.typ` | Entities and logos, read from the profile |
+| `shared/glossary.typ` | Terms, each document lists those it cites (`report`, `specification`) |
+| `shared/bibliography.bib` | Sources, listed by `shared/references.typ` (`report`, `specification`) |
+| `shared/assets/logos/` | Logos of the entities in `profile.toml` |
+| `shared/lib/` | Copy of the package, not meant to be edited |
 
 Thanks to that copy, a document doesn't need this package to be installed and
 keeps its appearance: later changes to the templates don't affect it. Its
@@ -108,10 +130,11 @@ New documents as generated, before any editing. Click for the full PDF.
 In a document created with `new-project.sh`, import from the bundled copy:
 
 ```typst
-#import "lib/hezel-templates/lib.typ": <name>
+#import "shared/lib/lib.typ": <name>
 ```
 
-The path is relative to the importing file, e.g. `../lib/...` from `section/`.
+The path is relative to the importing file, e.g. `../shared/lib/lib.typ` from
+`section/`, with one more `../` when the project has several documents.
 
 The scaffolds in this repo import the installed package instead
 (`#import "@local/hezel-templates:0.1.0": <name>`), see
@@ -137,7 +160,8 @@ Exported names (see [lib.typ](lib.typ)):
 
 Package source lives in [lib.typ](lib.typ), [common/](common/) and
 [templates/](templates/); [scaffolds/](scaffolds/) holds the starting point
-of each document type.
+of each document type and [shared/](shared/) what they have in common, linked
+from each scaffold.
 
 - `./script/install.sh` installs the package where Typst looks for local
   packages. Re-run it after modifying the package source, to compile or
@@ -150,12 +174,12 @@ of each document type.
 - `./script/bump-version.sh <new-version>` updates the version everywhere in
   this repo, then installs the package and runs the tests.
 
-The scaffolds' `profile.toml` are symbolic links to
+`shared/profile.toml` is a symbolic link to
 [profile.example.toml](profile.example.toml).
 
 ## License
 
 - The package (`lib.typ`, `common/`, `templates/`) and the scripts are under
   [GPL-2.0-or-later](LICENCE). So is the copy of the package in each document.
-- The [scaffolds](scaffolds/), i.e. the files you edit in your documents, are
-  under [MIT-0](scaffolds/LICENCE): use them freely, without attribution.
+- The [scaffolds](scaffolds/) and [shared/](shared/), i.e. the files you edit in
+  your documents, are under [MIT-0](scaffolds/LICENCE): use them freely, without attribution.

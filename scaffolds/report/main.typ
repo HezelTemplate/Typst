@@ -1,6 +1,9 @@
 #import "@local/hezel-templates:0.1.0": (
   appendix, chapter-header, linguify, report, versions-table,
 )
+#import "shared/glossary.typ": glossary, glossary-table
+#import "shared/references.typ": references
+#import "@preview/glossarium:0.5.6": make-glossary, register-glossary
 #import "data/metadata.typ": (
   authors, experts, logos, mandants, metadata, supervisors, versions,
 )
@@ -14,6 +17,9 @@
   versions: versions,
   logos: logos,
 )
+
+#show: make-glossary
+#register-glossary(glossary)
 
 // Structure of a technical report (Academic Writing and Presentation course).
 // Each file of section/ recalls what its chapter should contain. Throughout:
@@ -59,11 +65,11 @@
 #chapter-header(linguify("acronyms")) <acronyms>
 #include "section/acronyms.typ"
 
-// ---------- Glossary
+// ---------- Glossary (terms in shared/glossary.typ, only those cited)
 
 #pagebreak()
 #chapter-header(linguify("glossary")) <glossary>
-#include "bibliography/glossary.typ"
+#glossary-table
 
 // ---------- Table of Figures
 
@@ -128,7 +134,7 @@
 
 #pagebreak()
 #heading(numbering: none, linguify("table_references")) <table_references>
-#include "table/table_references.typ"
+#references
 
 // ---------- Appendices (optional: remove this section if unused)
 

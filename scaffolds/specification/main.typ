@@ -4,7 +4,8 @@
   authors, entities, experts, logos, mandants, project, report, supervisors,
   versions,
 )
-#import "./bibliography/glossary.typ": glossary
+#import "shared/glossary.typ": glossary, glossary-table
+#import "shared/references.typ": references
 
 #show: specification.with(
   report: report,
@@ -85,18 +86,18 @@
 = #linguify("approval") <approval>
 #include "section/validation.typ"
 
-// ---------- Glossary, left out when bibliography/glossary.typ defines no term
+// ---------- Glossary (terms in shared/glossary.typ, only those cited)
 
 #if glossary.len() > 0 {
   pagebreak()
   [= #linguify("glossary") <glossary>]
-  include "bibliography/glossary.typ"
+  glossary-table
 }
 
-// ---------- References, left out when nothing is cited
+// ---------- References, title left out when nothing is cited
 
 #context if query(cite).len() > 0 {
   pagebreak()
   [= #linguify("table_references") <table_references>]
-  include "section/table_references.typ"
 }
+#references

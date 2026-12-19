@@ -1,21 +1,8 @@
-#import "@local/hezel-templates:0.1.0": gender, tr
-
-// Personal details come from profile.toml, at the root of the document.
-#let profile = toml("../profile.toml")
+#import "../shared/common.typ": logos, profile, tr
+#import "../shared/project.typ": authors, experts, project, supervisors
 
 // Set to the day the document was created by `script/new-project.sh`.
 #let created = datetime(year: 2025, month: 1, day: 1)
-
-// The entities this document names, from profile.toml: remove those it
-// doesn't concern, e.g. `profile.entities.slice(0, 1)`.
-#let entities = profile.entities
-
-// Their logos, read from assets/logos/, in the same order.
-#let logos = (
-  entities
-    .filter(e => e.at("logo", default: "") != "")
-    .map(e => image("../assets/logos/" + e.logo.split("/").last(), width: 100%))
-)
 
 // ---------- Meeting
 
@@ -23,8 +10,8 @@
   lang: profile.lang,
   // Number of the meeting in the project, `none` to leave it out.
   number: 1,
-  project_scope: [Project scope],
-  project_name: [Project name],
+  project_scope: project.scope,
+  project_name: project.name,
   // What the meeting should achieve, e.g. [Validate the architecture].
   // `none` to leave it out.
   objective: [TODO],
@@ -44,37 +31,40 @@
 
 // ---------- Participants
 //
-// `role` (e.g. [Supervisor], [Client], [Expert]) is optional.
+// The persons of shared/project.typ. For someone else, add to `actors` e.g.
+// `attendee((firstname: "", lastname: "", gender: "female"), [Client])`.
 
-#let author = profile.author.firstname + " " + profile.author.lastname
+#let full-name(person) = person.firstname + " " + person.lastname
+#let author = full-name(authors.first())
+
+// By full name, as in shared/project.typ.
+#let chairman = author
+#let scribe = author
+#let excused = () // e.g. ("Jane Doe",)
+
+#let attendee(person, role) = (
+  ..person,
+  role: role,
+  isChairman: full-name(person) == chairman,
+  isScribe: full-name(person) == scribe,
+  excused: full-name(person) in excused,
+)
 
 #let actors = (
-  (
-    ..profile.author,
-    role: tr(en: [Student], fr: [Étudiant·e]),
-    isChairman: true,
-    isScribe: true,
-    excused: false,
-  ),
-  (
-    firstname: "John",
-    lastname: "Doe",
-    gender: gender.m,
-    role: tr(en: [Supervisor], fr: [Superviseur]),
-    isChairman: false,
-    isScribe: false,
-    excused: false,
-  ),
-  (
-    firstname: "Jane",
-    lastname: "Smith",
-    gender: gender.f,
-    role: tr(en: [Expert], fr: [Experte]),
-    isChairman: false,
-    isScribe: false,
-    excused: true,
-  ),
+  ..authors.map(p => attendee(p, tr(en: [Student], fr: [Étudiant·e]))),
+  ..supervisors.map(p => attendee(
+    p,
+    tr(en: [Supervisor], fr: [Superviseur·e]),
+  )),
+  ..experts.map(p => attendee(p, tr(en: [Expert], fr: [Expert·e]))),
 )
+
+#for name in (chairman, scribe, ..excused) {
+  assert(
+    name in actors.map(full-name),
+    message: name + " is not one of the participants",
+  )
+}
 
 // ---------- Agenda items
 //

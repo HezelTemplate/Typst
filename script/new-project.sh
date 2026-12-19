@@ -2,11 +2,12 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TEMPLATE="${1:-}"
-DEST="${2:-}"
 
 usage() {
-  echo "Usage: $0 <template> <destination>"
+  echo "Usage: $0 <template>... <destination>"
+  echo ""
+  echo "With several templates, each document gets its own folder and they all"
+  echo "use the same shared/ folder."
   echo ""
   echo "Available templates:"
   for dir in "$REPO_DIR"/scaffolds/*/; do echo "  $(basename "$dir")"; done
@@ -21,11 +22,19 @@ fail() {
   exit 1
 }
 
-[[ -z "$TEMPLATE" || -z "$DEST" ]] && usage
-if [[ "$TEMPLATE" == */* || ! -d "$REPO_DIR/scaffolds/$TEMPLATE" ]]; then
-  echo "Unknown template: $TEMPLATE"
-  usage
-fi
+[ $# -ge 2 ] || usage
+DEST="${!#}"
+TEMPLATES=("${@:1:$#-1}")
+[ -n "$DEST" ] || usage
+SEEN=" "
+for t in "${TEMPLATES[@]}"; do
+  if [[ -z "$t" || "$t" == */* || ! -d "$REPO_DIR/scaffolds/$t" ]]; then
+    echo "Unknown template: $t"
+    usage
+  fi
+  [[ "$SEEN" == *" $t "* ]] && fail "template given twice: $t"
+  SEEN+="$t "
+done
 [ -e "$DEST" ] && fail "destination already exists: $DEST"
 
 if [ -n "${PROFILE:-}" ]; then
@@ -45,18 +54,42 @@ WORK_DIR="$(mktemp -d "$(dirname "$DEST")/.new-project.XXXXXX")"
 trap 'rm -rf "$WORK_DIR"' EXIT
 DOC="$WORK_DIR/doc"
 
-# -L: the scaffolds' profile.toml is a link to the example.
-cp -RL "$REPO_DIR/scaffolds/$TEMPLATE" "$DOC"
-find "$DOC" -name "*.pdf" -delete
-cp "$PROFILE" "$DOC/profile.toml"
+# What the documents have in common: profile, logos, glossary, bibliography
+# and the package itself, so that they don't depend on an installed version.
+# -L: profile.toml is a link to the example.
+SHARED="$DOC/shared"
+mkdir -p "$DOC"
+cp -RL "$REPO_DIR/shared" "$SHARED"
+cp "$PROFILE" "$SHARED/profile.toml"
+mkdir "$SHARED/lib"
+cp -R "$REPO_DIR"/{typst.toml,lib.typ,LICENCE,common,templates} "$SHARED/lib/"
 
-# Bundle the package, so the document doesn't depend on an installed version.
-LIB="lib/hezel-templates"
-mkdir -p "$DOC/$LIB"
-cp -R "$REPO_DIR"/{typst.toml,lib.typ,LICENCE,common,templates} "$DOC/$LIB/"
+# A single document sits next to shared/, several get one folder each.
+TODAY="$(date '+year: %Y, month: %m, day: %d')"
+DIRS=()
+for t in "${TEMPLATES[@]}"; do
+  dir="$DOC"
+  [ "${#TEMPLATES[@]}" -gt 1 ] && dir="$DOC/$t"
+  DIRS+=("$dir")
+  mkdir -p "$dir"
+  for item in "$REPO_DIR/scaffolds/$t"/*; do
+    [ "$(basename "$item")" = shared ] || cp -R "$item" "$dir/"
+  done
+  find "$dir" -name "*.pdf" -delete
 
-# Point the imports at the bundled copy, relative to each file: the document
-# then compiles whatever the Typst root is, e.g. inside a larger repository.
+  # Freeze the creation date.
+  sed -i.bak "s/^#let created = .*/#let created = datetime($TODAY)/" \
+    "$dir/data/metadata.typ"
+  rm "${dir:?}/data/metadata.typ.bak"
+done
+
+# Leave out the glossary and the bibliography when no document reads them.
+used() { grep -rqF "shared/$1\"" "${DIRS[@]}" --include="*.typ"; }
+used glossary.typ || rm "${SHARED:?}/glossary.typ"
+used references.typ || rm "${SHARED:?}"/{references.typ,bibliography.bib,example_bibliography.bib}
+
+# Point the imports at shared/, relative to each file: the documents then
+# compile whatever the Typst root is, e.g. inside a larger repository.
 while IFS= read -r file; do
   up=""
   dir="$(dirname "${file#"$DOC"/}")"
@@ -64,20 +97,20 @@ while IFS= read -r file; do
     up="../$up"
     dir="$(dirname "$dir")"
   done
-  sed -i.bak "s|\"@local/hezel-templates:[^\"]*\"|\"$up$LIB/lib.typ\"|" "$file"
-  rm "$file.bak"
-done < <(find "$DOC" -name "*.typ" -not -path "$DOC/lib/*")
-
-# Freeze the creation date.
-TODAY="$(date '+year: %Y, month: %m, day: %d')"
-sed -i.bak "s/^#let created = .*/#let created = datetime($TODAY)/" \
-  "$DOC/data/metadata.typ"
-rm "$DOC/data/metadata.typ.bak"
+  sed -i.bak -E \
+    -e "s#\"@local/hezel-templates:[^\"]*\"#\"${up}shared/lib/lib.typ\"#" \
+    -e "s#\"(\.\./)*shared/#\"${up}shared/#" "$file"
+  rm "${file:?}.bak"
+done < <(find "$DOC" -name "*.typ" -not -path "$SHARED/*")
+for file in "$SHARED"/*.typ; do
+  sed -i.bak "s|\"@local/hezel-templates:[^\"]*\"|\"lib/lib.typ\"|" "$file"
+  rm "${file:?}.bak"
+done
 
 # Copy the entities' logos. Typst reads the list, which also validates the
 # profile; the pretty-printed JSON array has one path per line, logos_dir
 # first.
-cat >"$DOC/logos.typ" <<'EOF'
+cat >"$SHARED/logos.typ" <<'EOF'
 #let profile = toml("profile.toml")
 #assert(
   "logos" not in profile,
@@ -91,12 +124,12 @@ cat >"$DOC/logos.typ" <<'EOF'
     .filter(l => l != ""),
 )) <logos>
 EOF
-LOGOS="$(typst query "$DOC/logos.typ" "<logos>" --field value --one --pretty 2>"$WORK_DIR/log")" || {
+LOGOS="$(typst query "$SHARED/logos.typ" "<logos>" --field value --one --pretty 2>"$WORK_DIR/log")" || {
   cat "$WORK_DIR/log" >&2
   fail "could not read the logos of $PROFILE"
 }
-rm "$DOC/logos.typ"
-mkdir -p "$DOC/assets/logos"
+rm "${SHARED:?}/logos.typ"
+mkdir -p "$SHARED/assets/logos"
 {
   IFS= read -r logos_dir
   logos_dir="${logos_dir/#\~\//$HOME/}"
@@ -104,24 +137,32 @@ mkdir -p "$DOC/assets/logos"
   while IFS= read -r logo; do
     [[ "$logo" == /* ]] || logo="$logos_dir/$logo"
     [ -f "$logo" ] || fail "logo not found: $logo"
-    target="$DOC/assets/logos/$(basename "$logo")"
+    target="$SHARED/assets/logos/$(basename "$logo")"
     [ -e "$target" ] && fail "two logos have the same file name: $(basename "$logo")"
     cp "$logo" "$target"
   done
 } < <(sed -nE 's/^ *"(.*)",?$/\1/p' <<<"$LOGOS")
 
-# Every .typ at the top of the scaffold is a document: `main.typ` for most,
+# Every .typ at the top of a scaffold is a document: `main.typ` for most,
 # `agenda.typ` and `minutes.typ` for a meeting, which share their data.
+# --root: documents in their own folder read ../shared.
 echo "Compiling..."
-for entry in "$DOC"/*.typ; do
-  typst compile "$entry"
+ENTRIES=()
+for dir in "${DIRS[@]}"; do
+  for entry in "$dir"/*.typ; do
+    typst compile --root "$DOC" "$entry"
+    ENTRIES+=("$DEST/${entry#"$DOC"/}")
+  done
 done
 mv "$DOC" "$DEST"
 
-echo "Created new '$TEMPLATE' document(s) in $DEST:"
-for pdf in "$DEST"/*.pdf; do echo "  $pdf"; done
+echo "Created in $DEST (${TEMPLATES[*]}):"
+for entry in "${ENTRIES[@]}"; do echo "  ${entry%.typ}.pdf"; done
 echo ""
 echo "Next steps:"
-echo "  1. Edit $DEST/data/metadata.typ (and profile.toml if needed)"
+echo "  1. Edit shared/project.typ, then data/metadata.typ of each document"
+echo "     (and shared/profile.toml if needed)"
 echo "  2. Compile:"
-for entry in "$DEST"/*.typ; do echo "       typst compile $entry"; done
+for entry in "${ENTRIES[@]}"; do
+  printf '       typst compile --root %q %q\n' "$DEST" "$entry"
+done

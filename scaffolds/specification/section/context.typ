@@ -3,6 +3,6 @@
 // ---------- Context
 
 // TODO: describe the situation that leads to the project. Cite a glossary
-// term with `@key`, see bibliography/glossary.typ.
+// term with `@key`, see shared/glossary.typ.
 
 TODO

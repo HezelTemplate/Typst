@@ -24,7 +24,7 @@ rm "$MANIFEST.bak"
 while IFS= read -r file; do
   sed -i.bak "s|@local/hezel-templates:[0-9.]*|@local/hezel-templates:$NEW_VERSION|g" "$file"
   rm "$file.bak"
-done < <(grep -rl "@local/hezel-templates:" "$REPO_DIR/scaffolds" "$REPO_DIR/README.md")
+done < <(grep -rl "@local/hezel-templates:" "$REPO_DIR/scaffolds" "$REPO_DIR/shared" "$REPO_DIR/README.md")
 
 "$SCRIPT_DIR/install.sh"
 "$SCRIPT_DIR/test.sh"
